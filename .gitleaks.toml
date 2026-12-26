@@ -1,0 +1,3 @@
+# Extends gitleaks' default ruleset. Allowlist deliberate fixtures here, never --no-verify.
+[extend]
+useDefault = true

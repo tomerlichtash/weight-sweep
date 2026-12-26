@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>weight-sweep</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../style.css" />
+    <style>
+      @font-face {
+        font-family: Inter;
+        src: url(../node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2);
+        font-weight: 100 900;
+      }
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        font:
+          16px/1.5 Inter,
+          sans-serif;
+        max-width: 60rem;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 60vh;
+      }
+      h2 {
+        font-size: 0.875rem;
+        font-weight: 500;
+        margin: 3rem 0 0.75rem;
+      }
+      .big {
+        font-size: clamp(1.75rem, 6vw, 4rem);
+        line-height: 1.2;
+        margin: 0;
+      }
+      .tint .sweep-letter {
+        color: color-mix(in oklab, #e0522d calc((var(--sweep-w) - 100) / 7 * 1%), currentColor);
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Shuffled, the default. Point at it, or hold a finger on it.</h2>
+    <p class="big" id="shuffled">
+      The weight of every letter rises and falls, and <a href="#">the line</a> never moves.
+    </p>
+    <h2>Tinted by --sweep-w</h2>
+    <p class="big tint" id="tinted">Colour can follow the weight, one letter at a time.</p>
+    <h2>A wave of your own: a crest from side to side</h2>
+    <p class="big" id="pass">There and back again</p>
+    <h2>Lens: aura. Point at it: thin under the pointer, heavy around it.</h2>
+    <p class="big" id="aura">The ring lights up around the pointer</p>
+    <h2>Touch: instant</h2>
+    <p class="big" id="instant">This text owns its touches</p>
+    <script type="module">
+      import { ease, sweep } from '../dist/index.js';
+      const $ = (id) => document.getElementById(id);
+      const pass = ({ index, count }, ms) => {
+        const t = (ms / 900) % 2;
+        const at = (t < 1 ? t : 2 - t) * (count + 5) - 3;
+        return ease(Math.max(0, 1 - Math.abs(index - at) / 3));
+      };
+      sweep($('shuffled'));
+      sweep($('tinted'));
+      sweep($('pass'), { wave: pass });
+      sweep($('aura'), { lens: 'aura' });
+      sweep($('instant'), { touch: 'instant' });
+    </script>
+  </body>
+</html>

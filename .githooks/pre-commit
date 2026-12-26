@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Gates on the staged files only, cheapest first. Secrets are a hard stop. Format and lint apply
+# to the files being committed. `pnpm install` enables the hooks (prepare script). Never
+# --no-verify; fix or allowlist in .gitleaks.toml.
+set -u
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+
+branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+if [ "$branch" = "main" ] && [ -z "${ALLOW_MAIN:-}" ]; then
+  echo "pre-commit: no commits on main; branch and open a PR (ALLOW_MAIN=1 bypasses)" >&2
+  exit 1
+fi
+
+if command -v gitleaks >/dev/null; then
+  gitleaks git --pre-commit --staged --no-banner --config .gitleaks.toml || {
+    echo "pre-commit: gitleaks found a secret in the staged changes" >&2
+    exit 1
+  }
+else
+  echo "pre-commit: gitleaks not installed, skipping (brew install gitleaks)" >&2
+fi
+
+staged=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(ts|js|mjs|json|md|mdx|css|yml|yaml)$' || true)
+[ -n "$staged" ] || exit 0
+
+# shellcheck disable=SC2086
+pnpm exec prettier --check $staged || {
+  echo "pre-commit: run pnpm format" >&2
+  exit 1
+}
+code=$(printf '%s\n' "$staged" | grep -E '\.(ts|js|mjs)$' || true)
+if [ -n "$code" ]; then
+  # shellcheck disable=SC2086
+  pnpm exec eslint $code || exit 1
+fi

@@ -1,0 +1,382 @@
+import { aura, lens as mouseLens, shuffle, shuffled, type Letter, type Wave } from './motion.js';
+import { loadFonts, spacings, split } from './text.js';
+
+export { ease, shuffled } from './motion.js';
+export type { Letter, ShuffledOptions, Wave } from './motion.js';
+
+export type SweepOptions = {
+  /** The weight at rest and at the peak. Default `[100, 800]`. */
+  weights?: [rest: number, peak: number];
+  /** Weights are rounded to steps of about this, so the font is instanced a few dozen times
+   *  rather than once per integer. Default 10. */
+  grain?: number;
+  /** The motion while nothing points at the text. Default `shuffled()`. */
+  wave?: Wave;
+  /** The weight follows the pointer. `peak`: heaviest under it. `aura`: at rest under it, with a
+   *  heavy ring around. Default true: `peak` for a mouse, `aura` for a finger, which hides what
+   *  is under it. False turns touch off too. */
+  lens?: boolean | 'peak' | 'aura';
+  /** `hold`: a finger held 150ms takes the lens, one that moves first scrolls the page.
+   *  `instant`: the text owns its touches, and the page does not scroll from it. */
+  touch?: 'hold' | 'instant' | false;
+  /** The lens has started. */
+  onLens?: (e: { pointerType: string }) => void;
+};
+
+export type Sweep = {
+  /** Resolves once the fonts are in and the letters hold their widths. */
+  readonly ready: Promise<void>;
+  /** Stops the wave where it is. The lens still works. */
+  pause(): void;
+  play(): void;
+  /** Splits and measures again, after the text or its font changed. */
+  refresh(): void;
+  /** Puts the element back as it was. */
+  destroy(): void;
+};
+
+type Cell = {
+  -readonly [K in keyof Letter]: Letter[K];
+} & {
+  el: HTMLElement;
+  /** Height in pixels. */
+  h: number;
+  /** The step last written, 0 at rest. */
+  level: number;
+  /** The letter-spacing at each step. */
+  spacing?: string[];
+};
+
+const HOLD = 150;
+
+// One clock for every text on the page, stopped when none of them moves. It ticks every other
+// frame: a browser rastering on the CPU pays for every dirtied tile, so half the frames is half
+// the cost at no visible loss.
+const moving = new Set<(now: number) => void>();
+let clock = 0;
+let odd = false;
+const beat = (now: number) => {
+  odd = !odd;
+  if (odd)
+    for (const tick of moving)
+      try {
+        tick(now);
+      } catch (e) {
+        // A wave that throws stops its own text, not every other on the page.
+        moving.delete(tick);
+        reportError(e);
+      }
+  clock = moving.size ? requestAnimationFrame(beat) : 0;
+};
+const start = (tick: (now: number) => void) => {
+  moving.add(tick);
+  clock ||= requestAnimationFrame(beat);
+};
+
+const mounted = new WeakSet<HTMLElement>();
+
+export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
+  if (mounted.has(root)) throw new Error('weight-sweep: this element is already swept');
+  const {
+    weights: [rest, peak] = [100, 800],
+    grain = 10,
+    wave = shuffled(),
+    lens = true,
+    touch = 'hold',
+    onLens,
+  } = options;
+  if (!(grain > 0) || !Number.isFinite(peak - rest))
+    throw new RangeError('weight-sweep: weights must be numbers and grain above 0');
+  mounted.add(root);
+
+  const top = Math.max(1, Math.round(Math.abs(peak - rest) / grain));
+  const steps = Array.from({ length: top + 1 }, (_, i) => rest + ((peak - rest) * i) / top);
+  // Held at a width past the middle: a hair loose at rest, a hair tight at the peak.
+  const pin = Math.round(top * 0.64);
+
+  let cells: Cell[] = [];
+  let restore = () => {};
+  /** The text's box in the window, kept so the pointer needs no layout read per frame. */
+  let box = { x: 0, y: 0, w: 1, h: 1 };
+  let reach = 1;
+
+  let round = 0;
+  let loaded = false;
+  let pinned = false;
+  let dead = false;
+  let playing = true;
+  let shown = false;
+  let pressed = false;
+  let held = false;
+  let press: ReturnType<typeof setTimeout> | undefined;
+  let lit = false;
+  let resolve!: () => void;
+  let ready = new Promise<void>((r) => (resolve = r));
+
+  /** Writes a letter only when its step changes; at rest it carries no weight. */
+  const set = (c: Cell, u: number) => {
+    const level = u > 0 ? Math.round(Math.min(u, 1) * top) : 0;
+    if (level === c.level) return;
+    c.level = level;
+    if (level) c.el.style.setProperty('--sweep-w', String(steps[level]));
+    else c.el.style.removeProperty('--sweep-w');
+    if (c.spacing) c.el.style.letterSpacing = c.spacing[level];
+  };
+  const settle = () => cells.forEach((c) => set(c, 0));
+
+  let ms = 0;
+  let before = 0;
+  const tick = (now: number) => {
+    if (before) ms += now - before;
+    before = now;
+    cells.forEach((c) => set(c, wave(c, ms)));
+  };
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  /** Runs the wave exactly while it may be seen, and says which state the text is in. */
+  const sync = () => {
+    const free = playing && !still.matches && !pressed && !lit;
+    root.dataset.sweep = lit ? 'lens' : free ? 'wave' : 'still';
+    if (free && shown && pinned) {
+      if (!moving.has(tick)) before = 0;
+      start(tick);
+    } else moving.delete(tick);
+  };
+
+  const place = () => {
+    const r = root.getBoundingClientRect();
+    box = { x: r.left, y: r.top, w: r.width || 1, h: r.height || 1 };
+    return r;
+  };
+  const measure = () => {
+    const r = place();
+    for (const c of cells) {
+      const l = c.el.getBoundingClientRect();
+      c.x = (l.left - r.left + l.width / 2) / box.w;
+      c.y = (l.top - r.top + l.height / 2) / box.h;
+      c.h = l.height;
+    }
+    reach = parseFloat(getComputedStyle(document.documentElement).fontSize) * 8;
+  };
+
+  let shape = mouseLens;
+  let at = { x: 0, y: 0 };
+  let frame = 0;
+  const paint = () => {
+    for (const c of cells) {
+      const d = Math.hypot(c.x * box.w - (at.x - box.x), c.y * box.h - (at.y - box.y));
+      set(c, shape(d, Math.max(reach, c.h * 4)));
+    }
+  };
+  const follow = (e: { clientX: number; clientY: number }) => {
+    at = { x: e.clientX, y: e.clientY };
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => pinned && paint());
+  };
+  const light = (pointerType: string, e: { clientX: number; clientY: number }) => {
+    lit = true;
+    sync();
+    // The text may have moved in the window since it was measured.
+    place();
+    follow(e);
+    onLens?.({ pointerType });
+  };
+  const release = () => {
+    clearTimeout(press);
+    cancelAnimationFrame(frame);
+    const was = lit;
+    lit = pressed = held = false;
+    // The wave picks up from where the letters are; a reset to rest first would flash.
+    if (was && (still.matches || !playing)) settle();
+    sync();
+  };
+
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  if (lens) {
+    root.addEventListener(
+      'pointerenter',
+      (e) => {
+        if (e.pointerType === 'touch') return;
+        shape = lens === 'aura' ? aura : mouseLens;
+        light(e.pointerType, e);
+      },
+      { signal },
+    );
+    root.addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType !== 'touch' && lit) follow(e);
+      },
+      { signal },
+    );
+    root.addEventListener(
+      'pointerleave',
+      (e) => {
+        if (e.pointerType !== 'touch') release();
+      },
+      { signal },
+    );
+  }
+  // Scrolling, of the page or of a box within it, moves the text under a pointer that stays.
+  addEventListener(
+    'scroll',
+    () => {
+      if (!lit) return;
+      place();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => pinned && paint());
+    },
+    { capture: true, passive: true, signal },
+  );
+  // A press freezes the wave: held it becomes the lens, moved first it is a scroll, with nothing
+  // written under it. The page commits to scrolling on the first move, so the hold must settle
+  // before that move.
+  if (lens && touch) {
+    root.dataset.sweepTouch = touch;
+    root.addEventListener(
+      'touchstart',
+      (e) => {
+        // Ends a mouse's lens too, or its state would pass for a held finger.
+        release();
+        if (e.touches.length > 1) return;
+        const { clientX, clientY } = e.touches[0];
+        pressed = true;
+        sync();
+        const take = () => {
+          held = true;
+          shape = lens === 'peak' ? mouseLens : aura;
+          light('touch', { clientX, clientY });
+        };
+        if (touch === 'instant') take();
+        else press = setTimeout(take, HOLD);
+      },
+      { passive: true, signal },
+    );
+    root.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!held) return clearTimeout(press);
+        e.preventDefault();
+        follow(e.touches[0]);
+      },
+      { passive: false, signal },
+    );
+    root.addEventListener('touchend', release, { signal });
+    root.addEventListener('touchcancel', release, { signal });
+  }
+  still.addEventListener(
+    'change',
+    () => {
+      if (still.matches && !lit) settle();
+      sync();
+    },
+    { signal },
+  );
+
+  const seen = new IntersectionObserver((entries) => {
+    shown = entries.at(-1)!.isIntersecting;
+    // An inline element that was hidden gives the size observer nothing to report.
+    if (shown && loaded && !pinned) fit();
+    sync();
+  });
+  seen.observe(root);
+
+  /** Pins the letters the first time the text has a box, which for a hidden one may be late:
+   *  hidden, every letter measures 0 wide. */
+  const fit = () => {
+    if (!root.offsetWidth) return;
+    if (!pinned) {
+      const table = spacings(
+        root,
+        cells.map((c) => c.el),
+        steps,
+        pin,
+      );
+      for (const c of cells) {
+        c.spacing = table.get(c.el);
+        c.el.style.letterSpacing = c.spacing![c.level];
+      }
+      pinned = true;
+      resolve();
+      sync();
+    }
+    measure();
+    if (lit) paint();
+  };
+  const sized = new ResizeObserver(fit);
+
+  const build = () => {
+    const mine = ++round;
+    // Until the font is in, a resize must not pin the letters in the one standing in for it.
+    loaded = false;
+    sized.disconnect();
+    const parts = split(root);
+    restore = parts.restore;
+    const order = shuffle(parts.letters.length);
+    cells = parts.letters.map((el, index) => ({
+      el,
+      index,
+      count: order.length,
+      order: order[index],
+      x: 0,
+      y: 0,
+      h: 0,
+      level: 0,
+    }));
+    loadFonts(parts.letters, [rest, peak]).then(() => {
+      if (dead || mine !== round) return;
+      loaded = true;
+      fit();
+      // An inline element has no size to observe; the block it runs in does.
+      let block: HTMLElement = root;
+      while (getComputedStyle(block).display === 'inline' && block.parentElement)
+        block = block.parentElement;
+      sized.observe(block);
+    });
+  };
+
+  root.style.setProperty('--sweep-w', String(rest));
+  sync();
+  build();
+
+  return {
+    get ready() {
+      return ready;
+    },
+    pause() {
+      playing = false;
+      if (!dead) sync();
+    },
+    play() {
+      playing = true;
+      if (!dead) sync();
+    },
+    refresh() {
+      if (dead) return;
+      // The finger's events go to a letter about to be replaced: its end would never arrive.
+      if (pressed) release();
+      restore();
+      if (pinned) ready = new Promise((r) => (resolve = r));
+      pinned = false;
+      sync();
+      build();
+    },
+    destroy() {
+      if (dead) return;
+      dead = true;
+      moving.delete(tick);
+      cancelAnimationFrame(frame);
+      clearTimeout(press);
+      listeners.abort();
+      seen.disconnect();
+      sized.disconnect();
+      restore();
+      root.style.removeProperty('--sweep-w');
+      if (!root.getAttribute('style')) root.removeAttribute('style');
+      delete root.dataset.sweep;
+      delete root.dataset.sweepTouch;
+      mounted.delete(root);
+    },
+  };
+};
