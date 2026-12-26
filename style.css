@@ -4,6 +4,9 @@
      would move them when one of them changes weight. */
   font-kerning: none;
   font-variant-ligatures: none;
+  /* Chrome on Linux rounds letters to whole pixels otherwise, and no spacing in em can hold
+     them. */
+  text-rendering: geometricPrecision;
 }
 .sweep-word,
 .sweep-join {
