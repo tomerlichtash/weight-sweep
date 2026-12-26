@@ -1,0 +1,27 @@
+name: Release
+
+# One open release PR, rewritten from conventional commits on every push to main. Merging it
+# tags vX.Y.Z and bumps package.json. Nothing publishes to npm yet.
+#
+# RELEASE_PLEASE_TOKEN is a fine-grained PAT for this repo (contents and pull requests, read and
+# write). A PR opened by GITHUB_TOKEN triggers no workflows, so without it the release PR gets
+# no CI. Falls back to GITHUB_TOKEN until the secret exists.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

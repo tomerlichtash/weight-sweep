@@ -1,0 +1,196 @@
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+/** A letter or a digit, in any script, moves; punctuation and symbols stay plain text. The first
+ *  code point decides, so a letter with its vowel marks moves. */
+const moves = (g: string) => /^[\p{L}\p{N}]/u.test(g);
+
+const span = (className: string) => {
+  const el = document.createElement('span');
+  el.className = className;
+  return el;
+};
+
+const makeWord = (text: string, letters: HTMLElement[]) => {
+  const word = span('sweep-word');
+  for (const { segment } of segmenter.segment(text)) {
+    if (!moves(segment)) {
+      word.append(segment);
+      continue;
+    }
+    const el = span('sweep-letter');
+    el.textContent = segment;
+    word.append(el);
+    letters.push(el);
+  }
+  return word;
+};
+
+/** Chrome breaks between two inline boxes whatever joins them, word joiner included; only a
+ *  nowrap ancestor holds them. So "Ipsum," or a prefix letter and its link become one. */
+const hold = (el: Element) => {
+  let run: ChildNode[] = [];
+  const flush = () => {
+    while (run.at(-1) instanceof Comment) run.pop();
+    if (run.filter((n) => !(n instanceof Comment)).length > 1) {
+      const join = span('sweep-join');
+      run[0].before(join);
+      join.append(...run);
+    }
+    run = [];
+  };
+  for (const n of [...el.childNodes]) {
+    // Frameworks leave comments as anchors: they move with the run, and never start one.
+    if (n instanceof Comment) {
+      if (run.length) run.push(n);
+      continue;
+    }
+    const text = n.textContent ?? '';
+    const inline = !(n instanceof Element) || getComputedStyle(n).display.startsWith('inline');
+    if (!text || !inline || /^\s/.test(text)) flush();
+    if (text.trim() && inline) run.push(n);
+    if (/\s$/.test(text)) flush();
+    if (n instanceof Element && !n.classList.contains('sweep-word')) hold(n);
+  }
+  flush();
+};
+
+/** Splits every text under `root` into words of letters, in reading order. `restore` puts back
+ *  the very text nodes that were there: a framework still holds them. */
+export const split = (root: Element) => {
+  const letters: HTMLElement[] = [];
+  const swaps: { text: Text; parts: ChildNode[] }[] = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) texts.push(t as Text);
+  for (const text of texts) {
+    if (!text.data.trim() || text.parentElement?.closest('script, style, svg, textarea, select'))
+      continue;
+    // Spaces stay text, so lines break there.
+    const parts = text.data
+      .split(/(\s+)/)
+      .filter(Boolean)
+      .map((p) => (p.trim() ? makeWord(p, letters) : document.createTextNode(p)));
+    text.replaceWith(...parts);
+    swaps.push({ text, parts });
+  }
+  hold(root);
+
+  const restore = () => {
+    root.querySelectorAll('.sweep-join').forEach((j) => j.replaceWith(...j.childNodes));
+    for (const { text, parts } of swaps) {
+      // Gone if a framework has since written new text over them.
+      if (root.contains(parts[0])) parts[0].before(text);
+      parts.forEach((p) => p.remove());
+    }
+  };
+  return { letters, restore };
+};
+
+/** The style each letter is set in, letters of one style together. */
+export const styles = (letters: HTMLElement[]) => {
+  const groups = new Map<string, { css: CSSStyleDeclaration; letters: HTMLElement[] }>();
+  const keys = new Map<Element, string>();
+  for (const el of letters) {
+    const word = el.parentElement!;
+    let key = keys.get(word);
+    if (key === undefined) {
+      const css = getComputedStyle(word);
+      key = [
+        css.fontFamily,
+        css.fontStyle,
+        css.fontStretch,
+        css.fontSize,
+        css.fontVariationSettings,
+        css.fontFeatureSettings,
+        css.fontVariantCaps,
+        css.textTransform,
+        css.letterSpacing,
+      ].join('|');
+      keys.set(word, key);
+      if (!groups.has(key)) groups.set(key, { css, letters: [] });
+    }
+    groups.get(key)!.letters.push(el);
+  }
+  return [...groups.values()];
+};
+
+/** Loads the fonts the letters are set in. Not `document.fonts.ready`: that is already resolved
+ *  for a text mounted later, before the browser has asked for its font. */
+export const loadFonts = (letters: HTMLElement[], weights: number[]) =>
+  Promise.all(
+    styles(letters).flatMap(({ css, letters }) => {
+      const text = [...new Set(letters.map((el) => el.textContent!))].join('');
+      return weights.map((w) =>
+        document.fonts
+          .load(`${css.fontStyle} ${w} ${css.fontSize} ${css.fontFamily}`, text)
+          .catch(() => []),
+      );
+    }),
+  );
+
+const COPIED = [
+  'fontFamily',
+  'fontStyle',
+  'fontStretch',
+  'fontVariationSettings',
+  'fontFeatureSettings',
+  'fontVariantCaps',
+  'textTransform',
+] as const;
+
+/** Measures every distinct letter at every weight, one layout pass per style, and returns for
+ *  each letter the letter-spacing that holds it at its width at `weights[pin]`. In em, so any
+ *  later font size carries it; as spacing, so letters stay inline text and a selection runs
+ *  through them unbroken. */
+export const spacings = (
+  root: HTMLElement,
+  letters: HTMLElement[],
+  weights: number[],
+  pin: number,
+) => {
+  const out = new Map<HTMLElement, string[]>();
+  letters.forEach((el) => (el.style.letterSpacing = ''));
+  for (const { css, letters: group } of styles(letters)) {
+    const own = (parseFloat(css.letterSpacing) || 0) / parseFloat(css.fontSize);
+    const probe = document.createElement('span');
+    // Large, so the layout's rounding of each width is a negligible share of an em.
+    probe.style.cssText =
+      'position: absolute; visibility: hidden; white-space: pre; font-size: 1000px';
+    // In the root, dressed as the letters: where they are may be hidden, and measure 0.
+    for (const p of COPIED) probe.style[p] = css[p];
+    // At 1000px the browser would pick the display cut of a font with an optical size axis.
+    if (css.fontOpticalSizing !== 'none' && !css.fontVariationSettings.includes('opsz')) {
+      const axes = css.fontVariationSettings;
+      probe.style.fontVariationSettings = `${axes && axes !== 'normal' ? `${axes}, ` : ''}"opsz" ${parseFloat(css.fontSize)}`;
+    }
+    // One em as rendered, so a scaled ancestor cancels out.
+    const em = document.createElement('span');
+    em.style.cssText = 'display: block; width: 1em';
+    probe.append(em);
+    const chars = [...new Set(group.map((el) => el.textContent!))];
+    const cells = chars.map((ch) => {
+      const row = document.createElement('span');
+      row.style.display = 'block';
+      const spans = weights.map((w) => {
+        const s = document.createElement('span');
+        s.textContent = ch;
+        s.style.fontWeight = String(w);
+        return s;
+      });
+      row.append(...spans);
+      probe.append(row);
+      return spans;
+    });
+    root.append(probe);
+    const size = em.getBoundingClientRect().width;
+    const table = new Map(
+      chars.map((ch, i) => {
+        const adv = cells[i].map((s) => s.getBoundingClientRect().width / size);
+        return [ch, adv.map((a) => `${(own + adv[pin] - a).toFixed(5)}em`)];
+      }),
+    );
+    probe.remove();
+    group.forEach((el) => out.set(el, table.get(el.textContent!)!));
+  }
+  return out;
+};
