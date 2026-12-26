@@ -3,3 +3,4 @@ node_modules
 pnpm-lock.yaml
 test-results
 CHANGELOG.md
+.release-please-manifest.json
