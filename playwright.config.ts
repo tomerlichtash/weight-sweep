@@ -8,6 +8,8 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:4447' },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] }, grepInvert: /@phone/ },
+    { name: 'safari', use: { ...devices['Desktop Safari'] }, grepInvert: /@phone/ },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, grepInvert: /@phone/ },
     { name: 'phone', use: { ...devices['Pixel 7'] }, grep: /@phone/ },
   ],
   webServer: {
