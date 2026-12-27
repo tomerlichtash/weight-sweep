@@ -1,0 +1,56 @@
+import { sweep, type Sweep, type SweepOptions } from './core/sweep.js';
+
+/** An attribute as the option it stands for: `"100 800"`, `"false"`, `"pass"`. Empty or `"true"`
+ *  is the default. */
+export const parse = (name: string, text: string | null) => {
+  if (!text || text === 'true') return undefined;
+  if (text === 'false') return false;
+  return name === 'weights'
+    ? text
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number)
+    : text;
+};
+
+/** Changes when the options need a new sweep. A new function does not: a component may make one
+ *  every time it renders. */
+const keyOf = (options: SweepOptions) =>
+  JSON.stringify(options, (_, v) => (typeof v === 'function' ? 'function' : v));
+
+/** A function that always runs the newest version of itself; anything else as it is. */
+const newest = <T>(read: () => T): T => {
+  const fn = read();
+  if (typeof fn !== 'function') return fn;
+  return ((...args: unknown[]) => (read() as typeof fn)(...args)) as T;
+};
+
+/** A sweep that takes new options as it runs, and starts over only for those that need it. */
+export const follow = (el: HTMLElement, options: SweepOptions = {}) => {
+  // A copy, and its key: the caller may change its own object in place.
+  let now = { ...options };
+  let key = keyOf(now);
+  let running: Sweep;
+  const start = () => {
+    running = sweep(el, {
+      ...now,
+      wave: newest(() => now.wave),
+      lens: newest(() => now.lens),
+      onLens: newest(() => now.onLens),
+    });
+  };
+  start();
+  return {
+    get sweep() {
+      return running;
+    },
+    update(next: SweepOptions = {}) {
+      const before = key;
+      key = keyOf(next);
+      if (key !== before) running.destroy();
+      now = { ...next };
+      if (key !== before) start();
+    },
+    destroy: () => running.destroy(),
+  };
+};

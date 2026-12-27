@@ -6,52 +6,114 @@ Sweeps a variable font's weight through text, letter by letter, while the line s
 npm install weight-sweep
 ```
 
+```html
+<script type="module">
+  import 'weight-sweep/element';
+</script>
+
+<h1><weight-sweep>Hello</weight-sweep></h1>
+```
+
+Or on an element you already have:
+
 ```js
 import { sweep } from 'weight-sweep';
-import 'weight-sweep/style.css';
 
-const s = sweep(document.querySelector('h1'));
+sweep(document.querySelector('h1'));
 ```
+
+That is all of it: the styles come along, and when the text changes it is swept again.
 
 The text needs a variable font with a weight axis, declared with its range (`font-weight: 100 900` in `@font-face`).
 
 ## Options
 
+The same four on the tag and in the call:
+
+```html
+<weight-sweep wave="pass" lens="aura" touch="instant" weights="200 700">Hello</weight-sweep>
+```
+
+```js
+sweep(el, { wave: 'pass', lens: 'aura', touch: 'instant', weights: [200, 700] });
+```
+
+- `wave`: the motion. `shuffled`, the default: letters in a random order. `pass`: a crest from side to side.
+- `lens`: the weight follows the pointer. `peak` is heaviest under it. `aura` is its inverse: thin under the pointer, with a heavy ring around it. By default a mouse gets the peak and a finger, which hides what is under it, the aura. `false` turns touch off too.
+- `touch`: `hold`, the default: a finger held 150ms takes the lens. `instant`: at once, and the page does not scroll from the text. Or `false`.
+- `weights`: at rest and at the peak. Default 100 and 800.
+
+## Your own motion
+
+Give `wave` or `lens` a function in place of a name. Both return how far a letter is from rest (0) to peak (1).
+
 ```js
 sweep(el, {
-  weights: [100, 800], // at rest, at the peak
-  grain: 10, // weights are rounded to steps of about this
-  wave: shuffled({ step: 140, rise: 900, fall: 2200 }), // the motion
-  lens: true, // the weight follows the pointer: true, 'peak', 'aura' or false
-  touch: 'hold', // 'hold': a finger held 150ms; 'instant': at once, no scrolling; or false
-  onLens: ({ pointerType }) => {}, // the lens has started
+  wave: ({ index }, ms) => 0.5 + 0.5 * Math.sin(ms / 400 - index / 3),
+  lens: (distance, reach) => (distance < reach / 2 ? 1 : 0),
 });
 ```
 
-The lens has two shapes. `'peak'` is heaviest under the pointer. `'aura'` is its inverse: thin under the pointer, with a heavy ring around it. `true` gives a mouse the peak and a finger, which hides what is under it, the aura. `false` turns touch off too.
+A wave gets the time and a letter: its `index` and `count` in reading order, its `order` in a random shuffle, and its centre `x`, `y` in the text's box, 0 to 1. A lens gets the letter's distance from the pointer in pixels, and the `reach` the built-in ones use: 8rem, or more for large text.
 
-`sweep` returns:
+On the tag, set them as properties: `el.wave = fn`.
 
-- `ready`: a promise, resolved when the fonts are in and the letters hold their widths. A hidden text resolves once it shows.
-- `pause()`, `play()`: stop and start the wave. The lens works either way.
-- `refresh()`: split and measure again, after the text or its font changed.
-- `destroy()`: put the element back as it was, with its original text nodes.
+To tune the default wave, `import { shuffled } from 'weight-sweep'` and pass `shuffled({ step: 140, rise: 900, fall: 2200 })`, in milliseconds. `ease` is exported too.
 
-### Your own wave
+## Frameworks
 
-A wave says how far a letter is from rest (0) to peak (1), `ms` into the motion. A letter has its `index` and `count` in reading order, its `order` in a random shuffle, and its centre `x`, `y` in the text's box, 0 to 1.
+Importing the package on a server is safe.
 
-```js
-import { ease, sweep } from 'weight-sweep';
+Each has its own way in, safe to render on a server. All take the same options, functions included, and follow them when they change.
 
-// A crest from side to side, three letters wide each way.
-const pass = ({ index, count }, ms) => {
-  const t = (ms / 900) % 2;
-  const at = (t < 1 ? t : 2 - t) * (count + 5) - 3;
-  return ease(Math.max(0, 1 - Math.abs(index - at) / 3));
-};
-sweep(el, { wave: pass });
+**React**, 18 or later, and Next.js with either router:
+
+```jsx
+import { WeightSweep } from 'weight-sweep/react';
+
+<WeightSweep as="h1" wave="pass">
+  {text}
+</WeightSweep>;
 ```
+
+`as` is the element to render, a `span` by default. It also takes whatever the element does, `className` and the like.
+
+**Vue** 3:
+
+```vue
+<script setup>
+import { vSweep } from 'weight-sweep/vue';
+</script>
+
+<template>
+  <h1 v-sweep="{ wave: 'pass' }">{{ text }}</h1>
+</template>
+```
+
+**Svelte**, 5.29 or later:
+
+```svelte
+<script>
+  import { swept } from 'weight-sweep/svelte';
+</script>
+
+<h1 {@attach swept({ wave: 'pass' })}>{text}</h1>
+```
+
+**Anything else**: the tag, or `sweep(el)` once the element is on the page and `destroy()` before it goes. Don't use the tag in a page a framework renders on a server: it splits its text before the framework takes the page over, and the framework finds it changed.
+
+Text inside may change. Elements inside may not come and go: the framework would look for nodes that `sweep` has moved. Remount instead, with a `key`.
+
+## Advanced
+
+`sweep` returns, and the tag has as its `sweep` property:
+
+- `pause()`, `play()`: stop and start the wave. The lens works either way.
+- `ready`: a promise, resolved when the fonts are in and the letters hold their widths. A hidden text resolves once it shows.
+- `refresh()`: split and measure again, after the font changed.
+- `destroy()`: put the element back as it was, with its original text nodes. The tag does it when it leaves the page.
+
+Two more options, everywhere but on the tag: `grain`, the step weights are rounded to (10), and `onLens({ pointerType })`, called when the lens starts.
 
 ### Styling
 
@@ -65,64 +127,24 @@ sweep(el, { wave: pass });
 
 Don't put a transition on the weight: it would create every weight in between.
 
-## Frameworks
-
-Call `sweep` when the element mounts, `destroy` when it unmounts, and `refresh` when its text changes. Importing the package on a server is safe.
-
-**React**
-
-```jsx
-function Swept({ text }) {
-  const ref = useRef(null);
-  const s = useRef(null);
-  useLayoutEffect(() => {
-    s.current = sweep(ref.current);
-    return () => s.current.destroy();
-  }, []);
-  useLayoutEffect(() => s.current.refresh(), [text]);
-  return <h1 ref={ref}>{text}</h1>;
-}
-```
-
-**Vue**
-
-```js
-const live = new WeakMap();
-const vSweep = {
-  mounted: (el) => live.set(el, sweep(el)),
-  updated: (el, { value, oldValue }) => value !== oldValue && live.get(el).refresh(),
-  beforeUnmount: (el) => live.get(el).destroy(),
-};
-```
-
-```html
-<h1 v-sweep="text">{{ text }}</h1>
-```
-
-**Svelte**
-
-```svelte
-<h1 {@attach (el) => sweep(el).destroy}>Text</h1>
-```
-
-Text inside may change. Elements inside may not come and go: the framework would look for nodes that `sweep` has moved. Remount instead, with a `key`.
-
 ## Why it is cheap
 
 - **Widths are pinned.** Each distinct letter is measured once at every weight, and `letter-spacing` makes up the difference. Lines never re-wrap and neighbours never move.
 - **Weights are rounded.** Each distinct weight is a font instance with its own glyph cache. There are 71 of them, not one per fraction.
 - **Only changes are written.** A letter at rest costs a comparison.
 - **Every other frame.** Half the paint, at no visible loss.
-- **Nothing runs unseen.** One clock serves every text on the page, and stops when they are all off screen, paused or under the pointer.
+- **Nothing runs unseen.** One clock serves every text on the page, and stops when they are all off screen, paused or under the pointer. In a background tab the browser pauses it.
 - **The pointer reads no layout.** Letter positions are kept from the last resize.
 
-`pnpm bench` runs the same wave over the same 330 letters in headless Chrome. Main-thread time per second, on an Apple silicon Mac:
+`pnpm bench` runs the same wave over the same 330 letters in headless Chrome. Main-thread time per second, and the memory the moving text adds to the page after 20 seconds, on an Apple M1 Pro:
 
-|                                                   | style | layout | total  |
-| ------------------------------------------------- | ----- | ------ | ------ |
-| weight-sweep                                      | 7 ms  | 36 ms  | 94 ms  |
-| `requestAnimationFrame`, every letter every frame | 5 ms  | 74 ms  | 149 ms |
-| CSS keyframes, one animation per letter           | 32 ms | 126 ms | 248 ms |
+|                                                   | style | layout | total  | memory |
+| ------------------------------------------------- | ----- | ------ | ------ | ------ |
+| weight-sweep                                      | 6 ms  | 28 ms  | 78 ms  | 36 MB  |
+| `requestAnimationFrame`, every letter every frame | 5 ms  | 72 ms  | 146 ms | 80 MB  |
+| CSS keyframes, one animation per letter           | 30 ms | 125 ms | 245 ms | 88 MB  |
+
+Nearly all of the memory is the browser's own; the JavaScript heap stays under 1 MB in all three. It is measured on a Mac only.
 
 ## Limits
 
@@ -135,4 +157,4 @@ Text inside may change. Elements inside may not come and go: the framework would
 
 ## Development
 
-`pnpm demo` serves the demo at http://localhost:4446/demo/. `pnpm check` runs types, unit tests, formatting and the build; `pnpm test:e2e` runs the browser tests.
+`pnpm check` runs types, lint, unit tests, formatting and the build; `pnpm test:e2e` runs the browser tests, in Chrome, Safari's engine and Firefox.

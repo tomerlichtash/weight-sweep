@@ -83,7 +83,7 @@ export const split = (root: Element) => {
       parts.forEach((p) => p.remove());
     }
   };
-  return { letters, restore };
+  return { letters, texts: swaps.map((s) => s.text), restore };
 };
 
 /** The style each letter is set in, letters of one style together. */

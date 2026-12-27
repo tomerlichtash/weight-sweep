@@ -1,0 +1,50 @@
+const css = `
+[data-sweep] {
+  font-synthesis-weight: none;
+  /* Each letter is held to one width by its spacing; kerning or a ligature between two letters
+     would move them when one of them changes weight. */
+  font-kerning: none;
+  font-variant-ligatures: none;
+  /* Chrome on Linux rounds letters to whole pixels otherwise, and no spacing in em can hold
+     them. */
+  text-rendering: geometricPrecision;
+}
+.sweep-word,
+.sweep-join {
+  white-space: nowrap;
+}
+/* A link held to its comma still breaks at its own spaces. */
+.sweep-join > :not(.sweep-word) {
+  white-space: normal;
+}
+/* The root carries the rest weight, a moving letter its own. */
+.sweep-word,
+.sweep-letter {
+  font-weight: var(--sweep-w);
+}
+/* A press is the lens on a touch screen: no selection or callout may take it over. */
+@media (hover: none) {
+  [data-sweep-touch] {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+[data-sweep-touch='instant'] {
+  touch-action: none;
+}
+`;
+
+let sheet: CSSStyleSheet | undefined;
+
+/** Adds the styles to the page the element is in, or to its shadow root, once. */
+export const dress = (el: Element) => {
+  const root = el.getRootNode();
+  const home = root instanceof ShadowRoot ? root : document;
+  if (!sheet) {
+    sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+  }
+  if (!home.adoptedStyleSheets.includes(sheet))
+    home.adoptedStyleSheets = [...home.adoptedStyleSheets, sheet];
+};

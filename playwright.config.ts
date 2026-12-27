@@ -14,7 +14,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'python3 -m http.server 4447',
-    url: 'http://localhost:4447/demo/',
+    url: 'http://localhost:4447/e2e/page.html',
     stderr: 'ignore',
   },
 });
