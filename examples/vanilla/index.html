@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>weight-sweep, vanilla</title>
+    <link rel="icon" href="data:," />
+    <style>
+      .tint .sweep-letter {
+        color: color-mix(in oklab, #e0522d calc((var(--sweep-w) - 100) / 7 * 1%), currentColor);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>
+      <weight-sweep id="default">The weight moves, <a href="#">the line</a> stays</weight-sweep>
+    </h1>
+    <h2><weight-sweep id="pass" wave="pass">There and back again</weight-sweep></h2>
+    <h2><weight-sweep id="aura" lens="aura">A ring around the pointer</weight-sweep></h2>
+    <h2><weight-sweep id="own">A wave and a lens of your own</weight-sweep></h2>
+    <label>Name <input id="name" value="Ada" /></label>
+    <button id="toggle">Toggle</button>
+    <div id="slot">
+      <h2>
+        <weight-sweep id="live">Hello <span>Ada</span>!</weight-sweep>
+      </h2>
+    </div>
+    <h2><weight-sweep touch="instant">This text owns its touches</weight-sweep></h2>
+    <h2 class="tint"><weight-sweep>Colour can follow the weight</weight-sweep></h2>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

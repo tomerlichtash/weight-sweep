@@ -4,3 +4,10 @@ test-results/
 .DS_Store
 .omc/
 *.tgz
+
+.angular
+.next
+next-env.d.ts
+# `next dev` writes these again
+examples/next/AGENTS.md
+examples/next/CLAUDE.md

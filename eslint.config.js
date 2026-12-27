@@ -4,9 +4,9 @@ import tseslint from 'typescript-eslint';
 import js from '@eslint/js';
 
 export default defineConfig([
-  { ignores: ['dist/', 'node_modules/', 'test-results/'] },
+  { ignores: ['dist/', '**/node_modules/', 'test-results/', '**/.next/', '**/.angular/'] },
   js.configs.recommended,
   tseslint.configs.recommended,
-  // Runs in Node and hands functions to the page: globals of both.
-  { files: ['bench/**'], rules: { 'no-undef': 'off' } },
+  // Both run in Node and in the page: globals of both.
+  { files: ['bench/**', 'examples/**'], rules: { 'no-undef': 'off' } },
 ]);

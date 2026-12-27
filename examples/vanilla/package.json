@@ -1,0 +1,14 @@
+{
+  "name": "example-vanilla",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite"
+  },
+  "dependencies": {
+    "weight-sweep": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

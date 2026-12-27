@@ -11,10 +11,11 @@ A framework-agnostic npm package: sweeps a variable font's weight through text w
 ## Structure
 
 - `src/core/` — works without a framework. `sweep.ts`: `sweep()`, its options, state, pointer and touch, the shared clock, following changes of text. `motion.ts`: waves and lens shapes, pure functions. `text.ts`: splitting and restoring the DOM, loading fonts, pinning widths. `css.ts`: the styles, added on first use. No colours: those are the user's.
-- `src/element/`, `src/react/`, `src/vue/`, `src/svelte/` — one thin way in each, one file named after its export.
+- `src/element/`, `src/react/`, `src/vue/`, `src/svelte/` — one thin way in each, one file named after its export. Angular's is a directive to copy, in `examples/angular/src/weight-sweep.ts`: publishing one needs Angular's own build.
 - `src/helpers.ts` — what those share: `follow`, a sweep whose options may change.
 - `style.css` — an empty leftover for old imports.
-- `bench/` — not published to npm.
+- `examples/` — the same page in every framework, in the browser and from a server. `examples.e2e.ts` is one spec for all of them; a new framework is a new target in `examples/playwright.config.ts`, not a new test.
+- `bench/`, `examples/` — not published to npm.
 
 ## Rules
 
@@ -26,4 +27,4 @@ A framework-agnostic npm package: sweeps a variable font's weight through text w
 
 ## Verifying
 
-- `pnpm check`, then `pnpm test:e2e`. Layout and touch are only true in the browser tests; happy-dom has no layout.
+- `pnpm check`, then `pnpm test:e2e` and `pnpm test:examples`, one after the other: they share `test-results/`. Layout and touch are only true in the browser tests; happy-dom has no layout.

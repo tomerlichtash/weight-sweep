@@ -1,0 +1,48 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "packageManager": "pnpm",
+    "analytics": false
+  },
+  "projects": {
+    "app": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "tsConfig": "tsconfig.json",
+            "index": "src/index.html",
+            "styles": ["../shared.css"],
+            "optimization": false
+          },
+          "configurations": {
+            "ssr": {
+              "browser": "src/main.hydrate.ts",
+              "server": "src/main.server.ts",
+              "outputMode": "server",
+              "ssr": { "entry": "src/server.ts" }
+            },
+            "client": {}
+          }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "ssr": {
+              "buildTarget": "app:build:ssr"
+            },
+            "client": {
+              "buildTarget": "app:build:client"
+            }
+          },
+          "defaultConfiguration": "ssr"
+        }
+      }
+    }
+  }
+}
