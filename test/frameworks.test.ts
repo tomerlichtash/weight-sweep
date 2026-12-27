@@ -8,7 +8,9 @@ import { sweep, type Sweep } from '../src/index.js';
 
 beforeAll(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  Object.defineProperty(document, 'fonts', { value: { load: () => Promise.resolve([]) } });
+  Object.defineProperty(document, 'fonts', {
+    value: Object.assign(new Set(), { load: () => Promise.resolve([]) }),
+  });
 });
 
 const swept = (el: Element) =>

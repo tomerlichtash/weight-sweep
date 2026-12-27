@@ -116,8 +116,8 @@ export const styles = (letters: HTMLElement[]) => {
 
 /** Loads the fonts the letters are set in. Not `document.fonts.ready`: that is already resolved
  *  for a text mounted later, before the browser has asked for its font. */
-export const loadFonts = (letters: HTMLElement[], weights: number[]) =>
-  Promise.all(
+export const loadFonts = async (letters: HTMLElement[], weights: number[]) => {
+  await Promise.all(
     styles(letters).flatMap(({ css, letters }) => {
       const text = [...new Set(letters.map((el) => el.textContent!))].join('');
       return weights.map((w) =>
@@ -127,6 +127,13 @@ export const loadFonts = (letters: HTMLElement[], weights: number[]) =>
       );
     }),
   );
+  // WebKit loads only the first family that has no unicode-range, even for letters it lacks. The
+  // layout asks for the font that does have them.
+  letters[0]?.getBoundingClientRect();
+  await Promise.all(
+    [...document.fonts].filter((f) => f.status === 'loading').map((f) => f.loaded.catch(() => f)),
+  );
+};
 
 const COPIED = [
   'fontFamily',
