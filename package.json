@@ -54,6 +54,7 @@
     "test:e2e": "pnpm build && playwright test",
     "test:examples": "pnpm build && playwright test -c examples/playwright.config.ts",
     "bench": "pnpm build && node bench/run.mjs",
+    "site": "pnpm build && pnpm --dir site dev",
     "demo": "pnpm demo:vanilla",
     "demo:vanilla": "pnpm build && pnpm --dir examples/vanilla dev",
     "demo:react": "pnpm build && pnpm --dir examples/react dev",

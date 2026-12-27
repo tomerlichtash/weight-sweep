@@ -8,5 +8,5 @@ export default defineConfig([
   js.configs.recommended,
   tseslint.configs.recommended,
   // Both run in Node and in the page: globals of both.
-  { files: ['bench/**', 'examples/**'], rules: { 'no-undef': 'off' } },
+  { files: ['bench/**', 'examples/**', 'site/**'], rules: { 'no-undef': 'off' } },
 ]);
