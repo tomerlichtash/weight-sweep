@@ -1,0 +1,70 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@font-face {
+  font-family: Inter;
+  src: url(@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2);
+  font-weight: 100 900;
+}
+
+/* The page follows the system, with no switch of its own. */
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+  --font-sans: Inter, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-heavy: var(--heavy);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+}
+
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#eef1ee, #101713);
+  --foreground: light-dark(#14211b, #e6ede8);
+  --card: light-dark(#fbfcfb, #0a0f0c);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --muted: light-dark(#e0e6e1, #1c2821);
+  --muted-foreground: light-dark(#52635a, #93a69b);
+  --destructive: light-dark(#b91c1c, #f87171);
+  --border: light-dark(#c6d0c9, #2b3a32);
+  --input: var(--border);
+  --heavy: light-dark(#c2410c, #ff8a4c);
+  --ring: var(--heavy);
+  --radius: 0.5rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground;
+  }
+}
+
+.tint .sweep-letter {
+  color: color-mix(in oklab, var(--heavy) calc((var(--sweep-w) - 100) / 7 * 1%), currentColor);
+}
+.code pre {
+  @apply rounded-lg border px-5 py-4 font-mono text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap;
+  /* Over the theme's own, which comes inline. */
+  background: var(--card) !important;
+}
