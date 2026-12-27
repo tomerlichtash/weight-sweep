@@ -1,8 +1,5 @@
 import type { ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react';
-import { buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Anchor } from '@/components/Anchor';
 
 type Props = {
   title: string;
@@ -12,11 +9,11 @@ type Props = {
   children: ReactNode;
 };
 
-/** A label, the live text, where to change it if this is the place, and its code behind a toggle. */
+/** A label, the live text, what changes it if anything does, and its code. */
 export const Example = ({ title, about, input, code, children }: Props) => (
   <section className="grid gap-x-12 gap-y-4 py-10 lg:grid-cols-[14rem_1fr]">
     <div>
-      <h3 className="font-semibold">{title}</h3>
+      <Anchor as="h3" title={title} />
       <p className="mt-2 text-muted-foreground">{about}</p>
     </div>
     <div className="min-w-0">
@@ -25,20 +22,7 @@ export const Example = ({ title, about, input, code, children }: Props) => (
         {children}
       </p>
       {input}
-      <Collapsible>
-        <CollapsibleTrigger
-          className={cn(
-            buttonVariants({
-              variant: 'ghost',
-              className: 'group -ml-2.5 text-muted-foreground',
-            }),
-          )}
-        >
-          <ChevronRight className="transition-transform group-data-[panel-open]:rotate-90" />
-          Code
-        </CollapsibleTrigger>
-        <CollapsibleContent>{code}</CollapsibleContent>
-      </Collapsible>
+      {code}
     </div>
   </section>
 );

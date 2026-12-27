@@ -1,7 +1,7 @@
 import type { ClassAttributes, HTMLAttributes } from 'react';
 import type { WeightSweepElement } from 'weight-sweep/element';
 
-type Options = Partial<Pick<WeightSweepElement, 'weights' | 'wave' | 'lens' | 'touch'>>;
+type Options = Partial<Pick<WeightSweepElement, 'weights' | 'wave' | 'lens' | 'touch' | 'symbols'>>;
 
 declare module 'react' {
   namespace JSX {

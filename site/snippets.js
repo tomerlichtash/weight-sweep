@@ -1,26 +1,35 @@
 // The code under each example, for every framework. Highlighted as the page is built.
 
-/** Stands for the text, which the page puts in its place. */
-export const TEXT = 'SWEEPTEXT';
+export const TEXT = 'The weight of every letter rises and falls, and the line never moves.';
+/** For the example of those. */
+export const SYMBOLS = 'Rock + roll: 100% (or more)!';
+/** Stand for the weights at rest and at the peak, which the page puts in their place: numbers, to be coloured as such, and too long
+ *  to turn up in a colour. */
+export const WEIGHTS = ['100000001', '900000009'];
 
 const examples = {
   shuffled: {},
   pass: { option: ['wave', 'pass'] },
+  ripple: { option: ['wave', 'ripple'] },
+  swell: { option: ['wave', 'swell'] },
+  breathe: { option: ['wave', 'breathe'] },
   peak: { option: ['lens', 'peak'] },
   aura: { option: ['lens', 'aura'] },
   touch: { option: ['touch', 'instant'] },
   color: {
     css: `.sweep-letter {
-  color: color-mix(in oklab, orangered calc((var(--sweep-w) - 100) / 7 * 1%), currentColor);
+  color: color-mix(in oklab, royalblue calc((var(--sweep-w) - 100) / 7 * 1%), currentColor);
 }`,
   },
+  weights: { option: ['weights', WEIGHTS] },
+  symbols: { option: ['symbols', true], text: SYMBOLS },
   ownWave: { own: 'wave' },
   ownLens: { own: 'lens' },
 };
 
 /** The functions of one's own, by the option each is for. */
 const functions = {
-  wave: '({ index }, ms) => 0.5 + 0.5 * Math.sin(ms / 400 - index / 3)',
+  wave: '({ index }, ms) => 0.5 + 0.5 * Math.sin(ms / 500 + index * Math.PI)',
   lens: '(distance, reach) => (distance < reach / 2 ? 1 : 0)',
 };
 const types = { wave: 'Wave', lens: 'Lens' };
@@ -29,14 +38,24 @@ const declared = (own) => `const ${own} = ${functions[own]};\n`;
 /** The text on a line of its own. */
 const inside = (open, close, indent = '') => `${open}\n${indent}  ${TEXT}\n${indent}${close}`;
 const lines = (text, indent) => text.trimEnd().replace(/^(?=.)/gm, indent);
+const literal = (value) =>
+  Array.isArray(value) ? `[${value.join(', ')}]` : value === true ? 'true' : `'${value}'`;
 const object = ({ option, own }) =>
-  own ? `{ ${own} }` : option ? `{ ${option[0]}: '${option[1]}' }` : '';
+  own ? `{ ${own} }` : option ? `{ ${option[0]}: ${literal(option[1])} }` : '';
+
+/** An option in markup; `list` writes one that is a list. */
+const attributes = ([name, value] = [], list) =>
+  !name
+    ? ''
+    : value === true
+      ? ` ${name}`
+      : ` ${name}=${Array.isArray(value) ? list(value) : `"${value}"`}`;
 
 const frameworks = {
   html: {
     lang: 'html',
     code: ({ option, own }) => {
-      const attribute = own ? ' id="own"' : option ? ` ${option[0]}="${option[1]}"` : '';
+      const attribute = own ? ' id="own"' : attributes(option, (list) => `"${list.join(' ')}"`);
       const tag = inside(`<weight-sweep${attribute}>`, '</weight-sweep>');
       if (!own)
         return `<script type="module">
@@ -57,7 +76,7 @@ ${lines(declared(own), '  ')}
   react: {
     lang: 'jsx',
     code: ({ option, own }) => {
-      const props = own ? ` ${own}={${own}}` : option ? ` ${option[0]}="${option[1]}"` : '';
+      const props = own ? ` ${own}={${own}}` : attributes(option, (list) => `{${literal(list)}}`);
       return `import { WeightSweep } from 'weight-sweep/react';
 
 ${own ? `${declared(own)}\n` : ''}export const Title = () => (
@@ -116,7 +135,8 @@ export const snippets = async (highlight) => {
     const css = example.css ? await highlight(example.css, 'css') : '';
     all[name] = {};
     for (const [framework, { lang, code }] of Object.entries(frameworks))
-      all[name][framework] = (await highlight(code(example), lang)) + css;
+      all[name][framework] =
+        (await highlight(code(example).replace(TEXT, example.text ?? TEXT), lang)) + css;
   }
   return all;
 };

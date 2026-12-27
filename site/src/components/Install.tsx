@@ -1,13 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
+import { Check, Copy } from 'lucide-react';
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
 } from '@/components/ui/input-group';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+const COMMANDS = {
+  npm: 'npm install weight-sweep',
+  pnpm: 'pnpm add weight-sweep',
+  yarn: 'yarn add weight-sweep',
+};
+type Manager = keyof typeof COMMANDS;
 
 export const Install = () => {
   const command = useRef<HTMLInputElement>(null);
+  const [manager, setManager] = useState<Manager>('npm');
   const [label, setLabel] = useState('Copy');
 
   useEffect(() => {
@@ -27,20 +37,39 @@ export const Install = () => {
     }
   };
 
+  const choose = (next: Manager) => {
+    setManager(next);
+    setLabel('Copy');
+  };
+
   return (
-    <InputGroup className="mx-auto mt-8 h-12 max-w-96 bg-card">
-      <InputGroupInput
-        ref={command}
-        className="px-4 font-mono"
-        value="npm install weight-sweep"
-        aria-label="Install command"
-        readOnly
-      />
-      <InputGroupAddon align="inline-end">
-        <InputGroupButton size="sm" className="min-w-20" onClick={copy} aria-live="polite">
-          {label}
-        </InputGroupButton>
-      </InputGroupAddon>
-    </InputGroup>
+    <Tabs value={manager} onValueChange={choose} className="mx-auto mt-8 max-w-96">
+      <TabsList aria-label="Package manager" className="mx-auto">
+        {Object.keys(COMMANDS).map((name) => (
+          <TabsTrigger key={name} value={name} className="px-3">
+            {name}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      <TabsContent value={manager}>
+        <InputGroup className="h-12 bg-card">
+          <InputGroupInput
+            ref={command}
+            className="px-4 font-mono"
+            value={COMMANDS[manager]}
+            aria-label="Install command"
+            readOnly
+          />
+          <InputGroupAddon align="inline-end">
+            <InputGroupButton size="icon-sm" title="Copy" onClick={copy}>
+              {label === 'Copied' ? <Check className="text-heavy" /> : <Copy />}
+              <span className="sr-only" aria-live="polite">
+                {label}
+              </span>
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
+      </TabsContent>
+    </Tabs>
   );
 };

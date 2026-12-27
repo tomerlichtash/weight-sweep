@@ -8,8 +8,8 @@
   font-weight: 100 900;
 }
 
-/* The page follows the system, with no switch of its own. */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* The theme is an attribute of the page: the system's, or the one chosen. */
+@custom-variant dark (&:where([data-theme='dark'] *));
 
 @theme inline {
   --font-sans: Inter, sans-serif;
@@ -33,22 +33,26 @@
 }
 
 :root {
-  color-scheme: light dark;
-  --background: light-dark(#eef1ee, #101713);
-  --foreground: light-dark(#14211b, #e6ede8);
-  --card: light-dark(#fbfcfb, #0a0f0c);
+  color-scheme: light;
+  --background: light-dark(#f7f7f8, #111114);
+  --foreground: light-dark(#17171c, #ececf1);
+  --card: light-dark(#ffffff, #19191e);
   --primary: var(--foreground);
   --primary-foreground: var(--background);
   --secondary: var(--muted);
   --secondary-foreground: var(--foreground);
-  --muted: light-dark(#e0e6e1, #1c2821);
-  --muted-foreground: light-dark(#52635a, #93a69b);
+  --muted: light-dark(#e8e8ec, #25252c);
+  --muted-foreground: light-dark(#5b5b68, #a0a0ae);
   --destructive: light-dark(#b91c1c, #f87171);
-  --border: light-dark(#c6d0c9, #2b3a32);
+  --border: light-dark(#d2d2da, #34343e);
   --input: var(--border);
-  --heavy: light-dark(#c2410c, #ff8a4c);
+  --heavy: light-dark(#2f4be0, #ffc53d);
   --ring: var(--heavy);
   --radius: 0.5rem;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 @layer base {
@@ -63,8 +67,76 @@
 .tint .sweep-letter {
   color: color-mix(in oklab, var(--heavy) calc((var(--sweep-w) - 100) / 7 * 1%), currentColor);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .costs .bar {
+    animation: grow cubic-bezier(0.22, 1, 0.36, 1) backwards paused;
+  }
+  .costs[data-seen] .bar {
+    animation-play-state: running;
+  }
+}
+@keyframes grow {
+  from {
+    width: 0;
+  }
+}
+
 .code pre {
   @apply rounded-lg border px-5 py-4 font-mono text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap;
   /* Over the theme's own, which comes inline. */
   background: var(--card) !important;
+}
+
+/* The documentation comes as plain HTML, from Markdown. */
+.docs {
+  & > * + * {
+    @apply mt-4;
+  }
+  :is(h2, h3) {
+    @apply scroll-mt-6 font-semibold;
+    & > a {
+      @apply no-underline;
+    }
+    & > a::after {
+      content: ' ¶' / '';
+      @apply font-normal text-heavy opacity-0;
+    }
+    & > a:is(:hover, :focus-visible)::after {
+      @apply opacity-100;
+    }
+  }
+  h2 {
+    @apply mt-16 border-t pt-10 text-2xl;
+    &:first-child {
+      @apply mt-0 border-0 pt-0;
+    }
+  }
+  h3 {
+    @apply mt-10 text-lg;
+  }
+  a {
+    @apply underline underline-offset-4 hover:text-heavy;
+  }
+  ul {
+    @apply grid list-disc gap-2 pl-5;
+  }
+  :not(pre) > code {
+    @apply rounded-sm bg-muted px-1.5 py-0.5 font-mono text-[0.875em];
+  }
+  .table {
+    @apply block overflow-x-auto;
+  }
+  table {
+    @apply w-full text-left;
+  }
+  :is(th, td) {
+    @apply border-b py-2.5 pr-6 align-baseline;
+  }
+  td:first-child code {
+    @apply whitespace-nowrap;
+  }
+  .sample {
+    @apply text-2xl whitespace-nowrap;
+  }
 }

@@ -1,33 +1,32 @@
 import { Fragment, useState, type ReactNode } from 'react';
-import type { Framework, Name } from 'virtual:snippets';
+import {
+  Aperture,
+  AudioWaveform,
+  BookOpen,
+  SlidersHorizontal,
+  type LucideIcon,
+} from 'lucide-react';
+import { SYMBOLS, TEXT, type Framework, type Name } from 'virtual:snippets';
 import type { Lens, Wave } from 'weight-sweep';
+import { Anchor } from '@/components/Anchor';
 import { Code } from '@/components/Code';
 import { Example } from '@/components/Example';
 import { Install } from '@/components/Install';
-import { OwnText } from '@/components/OwnText';
-import { GitHubLogo, NpmLogo } from '@/components/logos';
+import { Links, link } from '@/components/Links';
+import { Page } from '@/components/Page';
+import { Weights, type Range } from '@/components/Weights';
 import { WhyCheap } from '@/components/WhyCheap';
-import { buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 
-const REPO = 'https://github.com/tomerlichtash/weight-sweep';
-// A 404 until the package is on npm.
-const NPM = 'https://www.npmjs.com/package/weight-sweep';
-
-const wave: Wave = ({ index }, ms) => 0.5 + 0.5 * Math.sin(ms / 400 - index / 3);
+const wave: Wave = ({ index }, ms) => 0.5 + 0.5 * Math.sin(ms / 500 + index * Math.PI);
 const lens: Lens = (distance, reach) => (distance < reach / 2 ? 1 : 0);
 
-const logo = cn(buttonVariants({ variant: 'ghost', className: 'h-11 gap-2 text-base' }));
-const action = 'h-11 px-4 text-base font-semibold';
-const link = 'underline underline-offset-4 hover:text-heavy';
+type Show = (weights: Range) => ReactNode;
+type Shown = { name: Name; title: string; about: string; show: Show };
 
-const TEXT = 'The weight of every letter rises and falls, and the line never moves.';
-
-type Shown = { name: Name; title: string; about: string; show: (text: string) => ReactNode };
-
-const FEATURES: { title: string; about: string; examples: Shown[] }[] = [
+const FEATURES: { Icon: LucideIcon; title: string; about: string; examples: Shown[] }[] = [
   {
+    Icon: AudioWaveform,
     title: 'Effects',
     about: 'What the text does on its own.',
     examples: [
@@ -35,29 +34,36 @@ const FEATURES: { title: string; about: string; examples: Shown[] }[] = [
         name: 'shuffled',
         title: 'Shuffled wave',
         about: 'The default. Letters rise and fall in a random order.',
-        show: (text) => <weight-sweep>{text}</weight-sweep>,
+        show: () => <weight-sweep>{TEXT}</weight-sweep>,
       },
       {
         name: 'pass',
         title: 'Pass wave',
         about: 'A crest that travels from side to side.',
-        show: (text) => <weight-sweep wave="pass">{text}</weight-sweep>,
+        show: () => <weight-sweep wave="pass">{TEXT}</weight-sweep>,
       },
       {
-        name: 'color',
-        title: 'Colour by weight',
-        about: 'Each letter carries its weight in --sweep-w, for CSS to use.',
-        show: (text) => <weight-sweep className="tint">{text}</weight-sweep>,
+        name: 'ripple',
+        title: 'Ripple wave',
+        about: 'A ring that spreads from the middle, like a drop in water.',
+        show: () => <weight-sweep wave="ripple">{TEXT}</weight-sweep>,
       },
       {
-        name: 'ownWave',
-        title: 'Your own wave',
-        about: 'A function of the letter and the time.',
-        show: (text) => <weight-sweep wave={wave}>{text}</weight-sweep>,
+        name: 'swell',
+        title: 'Swell wave',
+        about: 'Soft crests that roll on and never rest.',
+        show: () => <weight-sweep wave="swell">{TEXT}</weight-sweep>,
+      },
+      {
+        name: 'breathe',
+        title: 'Breathe wave',
+        about: 'The whole text at once, heavier and lighter.',
+        show: () => <weight-sweep wave="breathe">{TEXT}</weight-sweep>,
       },
     ],
   },
   {
+    Icon: Aperture,
     title: 'Lens',
     about: 'Point at any text here, or hold a finger on it, and the weight follows.',
     examples: [
@@ -65,58 +71,68 @@ const FEATURES: { title: string; about: string; examples: Shown[] }[] = [
         name: 'peak',
         title: 'Peak lens',
         about: 'The default for a mouse. Heaviest right under the pointer.',
-        show: (text) => <weight-sweep lens="peak">{text}</weight-sweep>,
+        show: () => <weight-sweep lens="peak">{TEXT}</weight-sweep>,
       },
       {
         name: 'aura',
         title: 'Aura lens',
         about: 'The default for a finger. Thin under it, with a heavy ring around.',
-        show: (text) => <weight-sweep lens="aura">{text}</weight-sweep>,
+        show: () => <weight-sweep lens="aura">{TEXT}</weight-sweep>,
       },
       {
         name: 'touch',
         title: 'Instant touch',
         about:
           'On a touch screen the lens starts at once, with no hold. The page does not scroll from this text.',
-        show: (text) => <weight-sweep touch="instant">{text}</weight-sweep>,
+        show: () => <weight-sweep touch="instant">{TEXT}</weight-sweep>,
+      },
+    ],
+  },
+  {
+    Icon: SlidersHorizontal,
+    title: 'Customization',
+    about: 'Change what is there, or write your own.',
+    examples: [
+      {
+        name: 'color',
+        title: 'Color by weight',
+        about: 'Each letter carries its weight in --sweep-w, for CSS to use.',
+        show: () => <weight-sweep className="tint">{TEXT}</weight-sweep>,
+      },
+      {
+        name: 'weights',
+        title: 'Your own weights',
+        about: 'From 100 to 800 unless you say so. As far as your font goes.',
+        show: (weights) => <weight-sweep weights={weights}>{TEXT}</weight-sweep>,
+      },
+      {
+        name: 'symbols',
+        title: 'Symbols too',
+        about: 'Punctuation and symbols move as well. By default only letters and digits do.',
+        show: () => <weight-sweep symbols>{SYMBOLS}</weight-sweep>,
+      },
+      {
+        name: 'ownWave',
+        title: 'Your own wave',
+        about: 'A function of the letter and the time.',
+        show: () => <weight-sweep wave={wave}>{TEXT}</weight-sweep>,
       },
       {
         name: 'ownLens',
         title: 'Your own lens',
         about: 'A function of the distance from the pointer.',
-        show: (text) => <weight-sweep lens={lens}>{text}</weight-sweep>,
+        show: () => <weight-sweep lens={lens}>{TEXT}</weight-sweep>,
       },
     ],
   },
 ];
 
 export const App = () => {
-  const [typed, setTyped] = useState(TEXT);
+  const [weights, setWeights] = useState<Range>([100, 900]);
   const [framework, setFramework] = useState<Framework>('html');
-  // A line break in markup is a space. With nothing typed, the first text stands in.
-  const text = typed.trim().replace(/\s+/g, ' ') || TEXT;
   return (
-    <div
-      id="top"
-      className="mx-auto flex min-h-dvh max-w-304 flex-col px-[clamp(1.25rem,5vw,4rem)]"
-    >
-      <header className="pt-6 pb-[clamp(3rem,6vw,5rem)] text-center">
-        <nav className="flex items-center gap-2">
-          <a
-            className={cn(buttonVariants({ variant: 'outline', className: action }))}
-            href={`${REPO}#readme`}
-          >
-            Docs
-          </a>
-          <a className={cn(logo, 'ml-auto')} href={NPM}>
-            <NpmLogo />
-            <span className="max-sm:sr-only">npm</span>
-          </a>
-          <a className={cn(logo, 'sm:-mr-2.5')} href={REPO}>
-            <GitHubLogo />
-            <span className="max-sm:sr-only">GitHub</span>
-          </a>
-        </nav>
+    <Page home="./">
+      <header className="pb-[clamp(3rem,6vw,5rem)] text-center">
         <h1 className="tint mt-[clamp(2rem,7vw,5rem)] text-[clamp(1.75rem,10.5vw,8rem)] leading-[1.15]">
           <weight-sweep>{'<weight-sweep>'}</weight-sweep>
         </h1>
@@ -125,6 +141,13 @@ export const App = () => {
           the line stays put.
         </p>
         <Install />
+        <nav aria-label="Site" className="mt-4 flex justify-center gap-2">
+          <a className={link} href="./docs/">
+            <BookOpen aria-hidden className="size-6" />
+            Docs
+          </a>
+          <Links />
+        </nav>
       </header>
 
       <main className="grow">
@@ -134,51 +157,32 @@ export const App = () => {
           <Fragment key={feature.title}>
             <Separator />
             <section className="pt-14 pb-4">
-              <h2 className="text-2xl font-semibold">{feature.title}</h2>
+              <Anchor as="h2" title={feature.title} className="text-2xl">
+                <feature.Icon aria-hidden className="size-6 text-heavy" />
+              </Anchor>
               <p className="mt-2 text-muted-foreground">{feature.about}</p>
               {feature.examples.map(({ name, title, about, show }) => (
                 <Example
                   key={name}
                   title={title}
                   about={about}
-                  input={
-                    name === 'shuffled' && (
-                      <OwnText value={typed} placeholder={TEXT} onChange={setTyped} />
-                    )
-                  }
+                  input={name === 'weights' && <Weights value={weights} onChange={setWeights} />}
                   code={
                     <Code
                       name={name}
-                      text={text}
+                      weights={weights}
                       framework={framework}
                       onFramework={setFramework}
                     />
                   }
                 >
-                  {show(text)}
+                  {show(weights)}
                 </Example>
               ))}
             </section>
           </Fragment>
         ))}
       </main>
-
-      <Separator />
-      <footer className="flex flex-wrap gap-x-8 gap-y-2 pt-8 pb-16 text-muted-foreground">
-        <a className={link} href={`${REPO}#readme`}>
-          Documentation
-        </a>
-        <a className={link} href={`${REPO}/tree/main/examples`}>
-          Framework examples
-        </a>
-        <span>MIT licence</span>
-        <span className="sm:ml-auto">
-          Made by{' '}
-          <a className={link} href="https://tomerlichtash.com">
-            Tomer Lichtash
-          </a>
-        </span>
-      </footer>
-    </div>
+    </Page>
   );
 };
