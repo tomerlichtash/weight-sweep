@@ -100,7 +100,15 @@ import { vSweep } from 'weight-sweep/vue';
 <h1 {@attach swept({ wave: 'pass' })}>{text}</h1>
 ```
 
+**Angular**: copy [this directive](examples/angular/src/weight-sweep.ts) into your app, and add it to the component's `imports`.
+
+```html
+<h1 [weightSweep]="{ wave: 'pass' }">{{ text }}</h1>
+```
+
 **Anything else**: the tag, or `sweep(el)` once the element is on the page and `destroy()` before it goes. Don't use the tag in a page a framework renders on a server: it splits its text before the framework takes the page over, and the framework finds it changed.
+
+There is a working app for each in [`examples/`](examples).
 
 Text inside may change. Elements inside may not come and go: the framework would look for nodes that `sweep` has moved. Remount instead, with a `key`.
 
@@ -157,4 +165,6 @@ Nearly all of the memory is the browser's own; the JavaScript heap stays under 1
 
 ## Development
 
-`pnpm check` runs types, lint, unit tests, formatting and the build; `pnpm test:e2e` runs the browser tests, in Chrome, Safari's engine and Firefox.
+`pnpm demo:vanilla` runs an example; so do `demo:react`, `demo:next`, `demo:vue`, `demo:svelte` and `demo:angular`. React, Vue and Svelte are rendered in the browser at `/` and on the server at `/ssr`; Next.js has `/app` and `/pages`, each with a `/client`; Angular comes from the server.
+
+`pnpm check` runs types, lint, unit tests, formatting and the build; `pnpm test:e2e` runs the browser tests, and `pnpm test:examples` one spec on every example, in Chrome, Safari's engine and Firefox.

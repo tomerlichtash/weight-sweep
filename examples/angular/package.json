@@ -1,0 +1,26 @@
+{
+  "name": "example-angular",
+  "private": true,
+  "scripts": {
+    "dev": "ng serve",
+    "dev:client": "ng serve --configuration client"
+  },
+  "dependencies": {
+    "@angular/common": "^21.2.0",
+    "@angular/compiler": "^21.2.0",
+    "@angular/core": "^21.2.0",
+    "@angular/platform-browser": "^21.2.0",
+    "@angular/platform-server": "^21.2.0",
+    "@angular/router": "^21.2.0",
+    "@angular/ssr": "^21.2.34",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "weight-sweep": "workspace:*"
+  },
+  "devDependencies": {
+    "@angular/build": "^21.2.34",
+    "@angular/cli": "^21.2.34",
+    "@angular/compiler-cli": "^21.2.0",
+    "typescript": "~5.9.2"
+  }
+}

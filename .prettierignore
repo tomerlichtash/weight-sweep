@@ -4,3 +4,6 @@ pnpm-lock.yaml
 test-results
 CHANGELOG.md
 .release-please-manifest.json
+.angular
+.next
+next-env.d.ts
