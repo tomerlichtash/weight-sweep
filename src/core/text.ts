@@ -1,7 +1,7 @@
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
-/** A letter or a digit, in any script, moves; punctuation and symbols stay plain text. The first
- *  code point decides, so a letter with its vowel marks moves. */
+/** A letter or a digit, in any script, moves; punctuation and symbols stay plain text unless
+ *  asked for. The first code point decides, so a letter with its vowel marks moves. */
 const moves = (g: string) => /^[\p{L}\p{N}]/u.test(g);
 
 const span = (className: string) => {
@@ -10,10 +10,10 @@ const span = (className: string) => {
   return el;
 };
 
-const makeWord = (text: string, letters: HTMLElement[]) => {
+const makeWord = (text: string, letters: HTMLElement[], symbols: boolean) => {
   const word = span('sweep-word');
   for (const { segment } of segmenter.segment(text)) {
-    if (!moves(segment)) {
+    if (!symbols && !moves(segment)) {
       word.append(segment);
       continue;
     }
@@ -56,7 +56,7 @@ const hold = (el: Element) => {
 
 /** Splits every text under `root` into words of letters, in reading order. `restore` puts back
  *  the very text nodes that were there: a framework still holds them. */
-export const split = (root: Element) => {
+export const split = (root: Element, symbols = false) => {
   const letters: HTMLElement[] = [];
   const swaps: { text: Text; parts: ChildNode[] }[] = [];
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -69,7 +69,7 @@ export const split = (root: Element) => {
     const parts = text.data
       .split(/(\s+)/)
       .filter(Boolean)
-      .map((p) => (p.trim() ? makeWord(p, letters) : document.createTextNode(p)));
+      .map((p) => (p.trim() ? makeWord(p, letters, symbols) : document.createTextNode(p)));
     text.replaceWith(...parts);
     swaps.push({ text, parts });
   }

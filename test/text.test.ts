@@ -15,6 +15,11 @@ describe('split', () => {
     expect(split(el).letters.map((l) => l.textContent)).toEqual(['a', 'b', 'c', 'd']);
     expect(el.textContent).toBe('ab, cd');
   });
+  it('makes letters of punctuation and symbols too, when asked', () => {
+    const el = p('a, <b>&lt;5%</b>!');
+    expect(split(el, true).letters.map((l) => l.textContent)).toEqual([...'a,<5%!']);
+    expect(el.textContent).toBe('a, <5%!');
+  });
   it('keeps a letter with its marks whole', () => {
     expect(split(p('e\u0301x \u05D0\u05B8')).letters.map((l) => l.textContent)).toEqual([
       'e\u0301',

@@ -1,8 +1,9 @@
 import { sweep, type Sweep, type SweepOptions } from './core/sweep.js';
 
 /** An attribute as the option it stands for: `"100 800"`, `"false"`, `"pass"`. Empty or `"true"`
- *  is the default. */
+ *  is the default, but for `symbols`, which is there or not. */
 export const parse = (name: string, text: string | null) => {
+  if (name === 'symbols') return text !== null && text !== 'false';
   if (!text || text === 'true') return undefined;
   if (text === 'false') return false;
   return name === 'weights'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aura, pass, peak, shuffle, shuffled } from '../src/core/motion.js';
+import { aura, breathe, pass, peak, ripple, shuffle, shuffled, swell } from '../src/core/motion.js';
 
 const letter = (order: number, count = 50) => ({ index: 0, count, order, x: 0, y: 0 });
 
@@ -61,4 +61,51 @@ describe('pass', () => {
     expect(top(0)).toBeCloseTo(1, 1);
     expect(top(39)).toBeCloseTo(1, 1);
   });
+});
+
+describe('ripple', () => {
+  const at = (x: number, y: number, ms: number) =>
+    ripple({ index: 0, count: 1, order: 0, x, y }, ms);
+  /** When a letter there crests. */
+  const crest = (x: number, y: number) => {
+    const values = Array.from({ length: 2800 }, (_, ms) => at(x, y, ms));
+    const top = Math.max(...values);
+    expect(top).toBeCloseTo(1, 2);
+    return values.indexOf(top);
+  };
+
+  it('goes from the middle to the edges, the same each way', () => {
+    expect(crest(0.5, 0.5)).toBeLessThan(crest(0.7, 0.5));
+    expect(crest(0.7, 0.5)).toBeLessThan(crest(1, 1));
+    expect(crest(0.2, 0.5)).toBe(crest(0.8, 0.5));
+  });
+
+  it('has left every letter as the next begins', () => {
+    for (const [x, y] of [
+      [0.5, 0.5],
+      [0, 0],
+      [1, 0.5],
+    ])
+      for (const ms of [0, 2799]) expect(at(x, y, ms)).toBeLessThan(0.01);
+  });
+});
+
+describe('swell', () => {
+  const at = (index: number, ms: number) => swell({ index, count: 50, order: 0, x: 0, y: 0 }, ms);
+  it('starts at rest, and repeats every 14 letters', () => {
+    for (let i = 0; i < 50; i++) expect(at(i, 0)).toBe(0);
+    expect(at(0, 4800)).toBeCloseTo(1);
+    expect(at(7, 4800)).toBeCloseTo(0);
+    expect(at(14, 4800)).toBeCloseTo(1);
+  });
+  it('rolls forward', () => {
+    expect(at(7, 4800 + 1200)).toBeCloseTo(1);
+  });
+});
+
+it('breathe moves every letter alike, from rest to peak and back', () => {
+  expect(breathe(letter(3), 0)).toBe(0);
+  expect(breathe(letter(3), 1800)).toBeCloseTo(1);
+  expect(breathe(letter(30), 1800)).toBeCloseTo(1);
+  expect(breathe(letter(3), 3600)).toBeCloseTo(0);
 });

@@ -28,7 +28,7 @@ The text needs a variable font with a weight axis, declared with its range (`fon
 
 ## Options
 
-The same four on the tag and in the call:
+The same on the tag and in the call:
 
 ```html
 <weight-sweep wave="pass" lens="aura" touch="instant" weights="200 700">Hello</weight-sweep>
@@ -38,10 +38,11 @@ The same four on the tag and in the call:
 sweep(el, { wave: 'pass', lens: 'aura', touch: 'instant', weights: [200, 700] });
 ```
 
-- `wave`: the motion. `shuffled`, the default: letters in a random order. `pass`: a crest from side to side.
+- `wave`: the motion. `shuffled`, the default: letters in a random order. `pass`: a crest from side to side. `ripple`: a ring from the middle out. `swell`: soft crests that never rest. `breathe`: the whole text at once.
 - `lens`: the weight follows the pointer. `peak` is heaviest under it. `aura` is its inverse: thin under the pointer, with a heavy ring around it. By default a mouse gets the peak and a finger, which hides what is under it, the aura. `false` turns touch off too.
 - `touch`: `hold`, the default: a finger held 150ms takes the lens. `instant`: at once, and the page does not scroll from the text. Or `false`.
 - `weights`: at rest and at the peak. Default 100 and 800.
+- `symbols`: sweep punctuation and symbols too, not only letters and digits. Off by default.
 
 ## Your own motion
 
@@ -49,7 +50,7 @@ Give `wave` or `lens` a function in place of a name. Both return how far a lette
 
 ```js
 sweep(el, {
-  wave: ({ index }, ms) => 0.5 + 0.5 * Math.sin(ms / 400 - index / 3),
+  wave: ({ index }, ms) => 0.5 + 0.5 * Math.sin(ms / 500 + index * Math.PI),
   lens: (distance, reach) => (distance < reach / 2 ? 1 : 0),
 });
 ```
@@ -125,7 +126,7 @@ Two more options, everywhere but on the tag: `grain`, the step weights are round
 
 ### Styling
 
-`--sweep-w` holds each letter's weight, for colour or anything else that should follow it. The element has `data-sweep`: `wave`, `lens` or `still`.
+`--sweep-w` holds each letter's weight, for color or anything else that should follow it. The element has `data-sweep`: `wave`, `lens` or `still`.
 
 ```css
 .sweep-letter {
