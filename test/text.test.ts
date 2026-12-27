@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { split } from '../src/text.js';
+import { split } from '../src/core/text.js';
 
 const p = (html: string) => {
   const el = document.createElement('p');

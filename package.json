@@ -16,16 +16,33 @@
   },
   "type": "module",
   "sideEffects": [
-    "*.css"
+    "*.css",
+    "./dist/element/WeightSweepElement.js"
   ],
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "types": "./dist/core/sweep.d.ts",
+      "default": "./dist/core/sweep.js"
+    },
+    "./element": {
+      "types": "./dist/element/WeightSweepElement.d.ts",
+      "default": "./dist/element/WeightSweepElement.js"
+    },
+    "./react": {
+      "types": "./dist/react/WeightSweep.d.ts",
+      "default": "./dist/react/WeightSweep.js"
+    },
+    "./vue": {
+      "types": "./dist/vue/vSweep.d.ts",
+      "default": "./dist/vue/vSweep.js"
+    },
+    "./svelte": {
+      "types": "./dist/svelte/swept.d.ts",
+      "default": "./dist/svelte/swept.js"
     },
     "./style.css": "./style.css"
   },
-  "types": "./dist/index.d.ts",
+  "types": "./dist/core/sweep.d.ts",
   "files": [
     "dist",
     "style.css"
@@ -36,7 +53,6 @@
     "test": "vitest run",
     "test:e2e": "pnpm build && playwright test",
     "bench": "pnpm build && node bench/run.mjs",
-    "demo": "pnpm build && python3 -m http.server 4446",
     "format": "prettier --write .",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm format:check && pnpm build",
     "prepublishOnly": "pnpm check && pnpm test:e2e",
@@ -45,6 +61,18 @@
     "prepare": "git config core.hooksPath .githooks"
   },
   "packageManager": "pnpm@10.33.0",
+  "peerDependencies": {
+    "react": ">=18",
+    "vue": ">=3"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@fontsource-variable/inter": "^6.0.0",

@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
-type Win = { s: import('../src/index.js').Sweep; writes: number };
+import type {} from '../src/element/WeightSweepElement.js';
 
-/** The demo page with its own texts gone and one of ours swept. */
+type Win = { s: import('../src/core/sweep.js').Sweep; writes: number };
+
+/** The test page with its own texts gone and one of ours swept. */
 const mount = async (page: Page, html: string, options = '{}') => {
-  await page.goto('/demo/');
+  await page.goto('/e2e/page.html');
   await page.evaluate(
     async ([html, options]) => {
       const noto = new FontFace(
@@ -15,7 +17,7 @@ const mount = async (page: Page, html: string, options = '{}') => {
       document.fonts.add(noto);
       document.body.style.fontFamily = 'Inter, Noto, sans-serif';
       document.body.innerHTML = html;
-      const { sweep } = await import('/dist/index.js' as string);
+      const { sweep } = await import('/dist/core/sweep.js' as string);
       const s = sweep(document.getElementById('t'), new Function(`return ${options}`)());
       (window as unknown as Win).s = s;
       if (document.getElementById('t')!.offsetWidth) await s.ready;
@@ -223,10 +225,10 @@ test('touch instant takes the aura at once: rest under the finger, lit around it
 });
 
 test('split joins what no space separates, and restores the same nodes', async ({ page }) => {
-  await page.goto('/demo/');
+  await page.goto('/e2e/page.html');
   const run = (html: string) =>
     page.evaluate(async (html) => {
-      const { split } = await import('/dist/text.js' as string);
+      const { split } = await import('/dist/core/text.js' as string);
       const el = document.createElement('p');
       document.body.append(el);
       el.innerHTML = html;
@@ -340,7 +342,7 @@ test('a wave that throws stops only its own text', async ({ page }) => {
     '{ wave: () => { throw 1 } }',
   );
   await page.evaluate(async () => {
-    const { sweep } = await import('/dist/index.js' as string);
+    const { sweep } = await import('/dist/core/sweep.js' as string);
     await sweep(document.getElementById('u')).ready;
   });
   await count(page);
@@ -368,4 +370,56 @@ test('a finger scrolls though a mouse rests on the text @phone', async ({ page }
   for (let i = 1; i <= 20; i++) await touch('touchMove', x, y - i * 8);
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
   await touch('touchEnd');
+});
+
+/** The test page with only this in it, and the tag defined. */
+const tagged = async (page: Page, html: string) => {
+  await page.goto('/e2e/page.html');
+  await page.evaluate(async (html) => {
+    document.body.innerHTML = html;
+    await import('/dist/element/WeightSweepElement.js' as string);
+    await document.querySelector('weight-sweep')?.sweep!.ready;
+  }, html);
+};
+
+test('the tag needs no stylesheet, and pins a new text by itself, once', async ({ page }) => {
+  await tagged(page, '<h1><weight-sweep id="t" lens="false">Some text</weight-sweep></h1>');
+  expect(
+    await page
+      .locator('.sweep-word')
+      .first()
+      .evaluate((w) => getComputedStyle(w).whiteSpace),
+  ).toBe('nowrap');
+  await page.evaluate(() => (document.getElementById('t')!.textContent = 'Quite another'));
+  await expect(page.locator('.sweep-letter')).toHaveCount(12);
+  await expect.poll(() => letterStyle(page, '.sweep-letter')).toMatch(/em$/);
+  // Measuring adds and removes a probe: that must not pass for a change of text.
+  const stays = await page.evaluate(async () => {
+    const first = document.querySelector('.sweep-letter');
+    await new Promise((r) => setTimeout(r, 400));
+    return first === document.querySelector('.sweep-letter');
+  });
+  expect(stays).toBe(true);
+});
+
+test('the tag works in a shadow root', async ({ page }) => {
+  await tagged(page, '<div id="host"></div>');
+  const wrap = await page.evaluate(async () => {
+    const root = document.getElementById('host')!.attachShadow({ mode: 'open' });
+    root.innerHTML = '<weight-sweep>Some text</weight-sweep>';
+    await root.querySelector('weight-sweep')!.sweep!.ready;
+    return getComputedStyle(root.querySelector('.sweep-word')!).whiteSpace;
+  });
+  expect(wrap).toBe('nowrap');
+});
+
+test('a lens of your own', async ({ page }) => {
+  await mount(
+    page,
+    '<p id="t" style="font-size:40px">Some text to point at</p>',
+    '{ lens: (d) => (d < 30 ? 0.5 : 0) }',
+  );
+  await page.locator('.sweep-letter').nth(5).hover();
+  await expect.poll(() => weight(page, 5)).toBe(450);
+  expect(await weight(page, 12)).toBe(100);
 });

@@ -1,8 +1,18 @@
-import { aura, lens as mouseLens, shuffle, shuffled, type Letter, type Wave } from './motion.js';
+import { dress } from './css.js';
+import {
+  aura,
+  pass,
+  peak as peakLens,
+  shuffle,
+  shuffled,
+  type Lens,
+  type Letter,
+  type Wave,
+} from './motion.js';
 import { loadFonts, spacings, split } from './text.js';
 
 export { ease, shuffled } from './motion.js';
-export type { Letter, ShuffledOptions, Wave } from './motion.js';
+export type { Lens, Letter, ShuffledOptions, Wave } from './motion.js';
 
 export type SweepOptions = {
   /** The weight at rest and at the peak. Default `[100, 800]`. */
@@ -10,12 +20,13 @@ export type SweepOptions = {
   /** Weights are rounded to steps of about this, so the font is instanced a few dozen times
    *  rather than once per integer. Default 10. */
   grain?: number;
-  /** The motion while nothing points at the text. Default `shuffled()`. */
-  wave?: Wave;
+  /** The motion while nothing points at the text: `shuffled` (the default), letters in a random
+   *  order; `pass`, a crest from side to side; or your own. */
+  wave?: 'shuffled' | 'pass' | Wave;
   /** The weight follows the pointer. `peak`: heaviest under it. `aura`: at rest under it, with a
    *  heavy ring around. Default true: `peak` for a mouse, `aura` for a finger, which hides what
-   *  is under it. False turns touch off too. */
-  lens?: boolean | 'peak' | 'aura';
+   *  is under it. Or a shape of your own. False turns touch off too. */
+  lens?: boolean | 'peak' | 'aura' | Lens;
   /** `hold`: a finger held 150ms takes the lens, one that moves first scrolls the page.
    *  `instant`: the text owns its touches, and the page does not scroll from it. */
   touch?: 'hold' | 'instant' | false;
@@ -29,7 +40,7 @@ export type Sweep = {
   /** Stops the wave where it is. The lens still works. */
   pause(): void;
   play(): void;
-  /** Splits and measures again, after the text or its font changed. */
+  /** Splits and measures again, after the font changed. A change of text does it by itself. */
   refresh(): void;
   /** Puts the element back as it was. */
   destroy(): void;
@@ -48,6 +59,18 @@ type Cell = {
 };
 
 const HOLD = 150;
+const WAVES = { shuffled: shuffled(), pass };
+const LENSES = { peak: peakLens, aura };
+
+/** What a name stands for; a function stands for itself. */
+const named = <F>(table: Record<string, F>, option: string, value: string | F) => {
+  if (typeof value !== 'string') return value;
+  if (!Object.hasOwn(table, value))
+    throw new RangeError(
+      `weight-sweep: no ${option} "${value}", only ${Object.keys(table).join(', ')}`,
+    );
+  return table[value];
+};
 
 // One clock for every text on the page, stopped when none of them moves. It ticks every other
 // frame: a browser rastering on the CPU pays for every dirtied tile, so half the frames is half
@@ -80,14 +103,17 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
   const {
     weights: [rest, peak] = [100, 800],
     grain = 10,
-    wave = shuffled(),
+    wave: motion = 'shuffled',
     lens = true,
     touch = 'hold',
     onLens,
   } = options;
   if (!(grain > 0) || !Number.isFinite(peak - rest))
     throw new RangeError('weight-sweep: weights must be numbers and grain above 0');
+  const wave = named<Wave>(WAVES, 'wave', motion);
+  const own = typeof lens === 'boolean' ? undefined : named<Lens>(LENSES, 'lens', lens);
   mounted.add(root);
+  dress(root);
 
   const top = Math.max(1, Math.round(Math.abs(peak - rest) / grain));
   const steps = Array.from({ length: top + 1 }, (_, i) => rest + ((peak - rest) * i) / top);
@@ -159,7 +185,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
     reach = parseFloat(getComputedStyle(document.documentElement).fontSize) * 8;
   };
 
-  let shape = mouseLens;
+  let shape: Lens = peakLens;
   let at = { x: 0, y: 0 };
   let frame = 0;
   const paint = () => {
@@ -198,7 +224,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
       'pointerenter',
       (e) => {
         if (e.pointerType === 'touch') return;
-        shape = lens === 'aura' ? aura : mouseLens;
+        shape = own ?? peakLens;
         light(e.pointerType, e);
       },
       { signal },
@@ -245,7 +271,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
         sync();
         const take = () => {
           held = true;
-          shape = lens === 'peak' ? mouseLens : aura;
+          shape = own ?? aura;
           light('touch', { clientX, clientY });
         };
         if (touch === 'instant') take();
@@ -282,17 +308,30 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
   });
   seen.observe(root);
 
+  // A framework writes to the text nodes it made, which are off the page while the letters stand
+  // in for them, or over the letters. What happens inside a word is not its doing: a page
+  // translator, say, and answering it would have the two undo each other forever.
+  const watch = new MutationObserver((changes) => {
+    const outside = ({ target: t }: MutationRecord) =>
+      !(t instanceof Element ? t : t.parentElement)?.closest('.sweep-word');
+    if (changes.some(outside)) refresh();
+  });
+
   /** Pins the letters the first time the text has a box, which for a hidden one may be late:
    *  hidden, every letter measures 0 wide. */
   const fit = () => {
     if (!root.offsetWidth) return;
     if (!pinned) {
+      // The text changed a moment ago: its letters are about to be replaced.
+      if (watch.takeRecords().length) return refresh();
       const table = spacings(
         root,
         cells.map((c) => c.el),
         steps,
         pin,
       );
+      // The probe's coming and going.
+      watch.takeRecords();
       for (const c of cells) {
         c.spacing = table.get(c.el);
         c.el.style.letterSpacing = c.spacing![c.level];
@@ -313,6 +352,8 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
     sized.disconnect();
     const parts = split(root);
     restore = parts.restore;
+    watch.observe(root, { childList: true, characterData: true, subtree: true });
+    for (const t of parts.texts) watch.observe(t, { characterData: true });
     const order = shuffle(parts.letters.length);
     cells = parts.letters.map((el, index) => ({
       el,
@@ -336,6 +377,18 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
     });
   };
 
+  const refresh = () => {
+    if (dead) return;
+    // The finger's events go to a letter about to be replaced: its end would never arrive.
+    if (pressed) release();
+    watch.disconnect();
+    restore();
+    if (pinned) ready = new Promise((r) => (resolve = r));
+    pinned = false;
+    sync();
+    build();
+  };
+
   root.style.setProperty('--sweep-w', String(rest));
   sync();
   build();
@@ -352,16 +405,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
       playing = true;
       if (!dead) sync();
     },
-    refresh() {
-      if (dead) return;
-      // The finger's events go to a letter about to be replaced: its end would never arrive.
-      if (pressed) release();
-      restore();
-      if (pinned) ready = new Promise((r) => (resolve = r));
-      pinned = false;
-      sync();
-      build();
-    },
+    refresh,
     destroy() {
       if (dead) return;
       dead = true;
@@ -371,6 +415,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
       listeners.abort();
       seen.disconnect();
       sized.disconnect();
+      watch.disconnect();
       restore();
       root.style.removeProperty('--sweep-w');
       if (!root.getAttribute('style')) root.removeAttribute('style');

@@ -34,12 +34,25 @@ export const shuffled =
     return t < rise ? ease(t / rise) : t < rise + fall ? ease(1 - (t - rise) / fall) : 0;
   };
 
-/** Under a mouse: the peak at the pointer, rest at `reach`. */
-export const lens = (d: number, reach: number) => ease(1 - Math.min(d / reach, 1));
+/** A crest from side to side and back, three letters wide each way. It keeps its pace, 45ms a
+ *  letter, however long the text; a short one still takes 900ms a side. */
+export const pass: Wave = ({ index, count }, ms) => {
+  const way = count + 5;
+  const t = (ms / Math.max(900, way * 45)) % 2;
+  const at = (t < 1 ? t : 2 - t) * way - 3;
+  return ease(Math.max(0, 1 - Math.abs(index - at) / 3));
+};
 
-/** The lens turned inside out, for a finger that hides what is under it: rest at the touch, the
+/** How far a letter is from rest (0) to peak (1), `distance` pixels from the pointer. `reach` is
+ *  the distance the built-in shapes work in: 8rem, or more for large text. */
+export type Lens = (distance: number, reach: number) => number;
+
+/** Under a mouse: the peak at the pointer, rest at `reach`. */
+export const peak: Lens = (d, reach) => ease(1 - Math.min(d / reach, 1));
+
+/** The peak turned inside out, for a finger that hides what is under it: rest at the touch, the
  *  peak on a ring half the reach out, rest again a reach beyond it. */
-export const aura = (d: number, reach: number) => {
+export const aura: Lens = (d, reach) => {
   const r = reach / 2;
   return ease(d < r ? d / r : 1 - Math.min((d - r) / (r * 2), 1));
 };
