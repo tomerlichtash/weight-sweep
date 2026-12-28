@@ -30,6 +30,8 @@ export default defineConfig<{ ssr: boolean }>({
   outputDir: '../test-results/examples',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  // Half the cores is the default: one, on GitHub's machine.
+  workers: process.env.CI ? '100%' : undefined,
   projects: targets.flatMap(({ name, port, path = '/', ssr }) =>
     Object.entries(browsers).map(([browser, device]) => ({
       name: `${name}:${browser}`,

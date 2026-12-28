@@ -5,6 +5,8 @@ export default defineConfig({
   testMatch: '*.e2e.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  // Half the cores is the default: one, on GitHub's machine.
+  workers: process.env.CI ? '100%' : undefined,
   use: { baseURL: 'http://localhost:4447' },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] }, grepInvert: /@phone/ },
