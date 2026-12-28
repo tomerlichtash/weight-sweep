@@ -6,7 +6,7 @@ import js from '@eslint/js';
 export default defineConfig([
   {
     ignores: [
-      'dist/',
+      '**/dist/',
       '**/node_modules/',
       'test-results/',
       '**/.next/',
