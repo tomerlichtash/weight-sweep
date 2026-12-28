@@ -121,6 +121,7 @@ The text may. Elements inside may not come and go: the framework would look for 
 | `touch`   | `hold`, `instant` or `false`                                     | `hold`                                  |
 | `weights` | At rest and at the peak                                          | `100 800`                               |
 | `symbols` | Sweep punctuation and symbols too                                | `false`                                 |
+| `paused`  | The wave does not run                                            | `false`                                 |
 | `grain`   | The step weights are rounded to. Not on the tag                  | `10`                                    |
 | `onLens`  | Called with `{ pointerType }` as the lens starts. Not on the tag |                                         |
 
@@ -177,6 +178,10 @@ Only letters and digits move by default, and the rest stays at the rest weight. 
 | `symbols` | <weight-sweep class="sample" wave="swell" symbols>Rock + roll: 100%!</weight-sweep> |
 
 On the tag the attribute alone turns it on; in code it is `symbols: true`.
+
+### paused
+
+Stops the wave where it is, and starts it again when it goes. The lens works either way. See [a pause button](#a-pause-button).
 
 ## Your own motion
 
@@ -244,7 +249,7 @@ await sweep.ready;
 sweep.pause();
 ```
 
-An element can be swept once at a time: call `destroy()` before you sweep it again. The React, Vue and Svelte pieces don't expose these. Where you need them, call `sweep()` yourself.
+An element can be swept once at a time: call `destroy()` before you sweep it again. The React, Vue and Svelte pieces don't expose these. Use the `paused` option to stop them; for the rest, call `sweep()` yourself.
 
 ## Styling
 
@@ -266,7 +271,74 @@ h1[data-sweep='lens'] {
 
 Don't put a transition on the weight. The browser would make every weight in between, and that is the cost this package avoids.
 
-## Reduced motion
+## Layout stability
+
+A bolder letter is a wider one. Animate the weight alone, and letters push each other, words jump between lines and the page shifts. Here nothing moves but the weight:
+
+- Every letter is held at one width, by letter-spacing measured for each weight.
+- Words stay on their lines, and the text keeps its height.
+- Text can still be selected, and lines still wrap when the window changes.
+
+Letters take that width once, when the font is in and the sweep starts. From then on they stay.
+
+### Benchmark
+
+The other ways to sweep a weight through text letter by letter: libraries, each as its author wrote it, and plain JavaScript and CSS. 330 letters going from 100 to 800 and back, in headless Chrome on an Apple M1 Pro:
+
+**It moves by itself.** weight-sweep runs `swell` here, where every letter moves at once as in the others. In its default wave most are at rest, and it takes 79 ms and 20%.
+
+|                                      | Movement | Letters that change line | Time   | CPU  | Memory |
+| ------------------------------------ | -------- | ------------------------ | ------ | ---- | ------ |
+| weight-sweep                         | 0.1 px   | 0                        | 92 ms  | 26%  | 31 MB  |
+| [FloodText]                          | 60 px    | 0                        | 323 ms | 79%  | 122 MB |
+| [React Bits, VariableProximity]      | 58 px    | 0                        | 997 ms | 130% | 347 MB |
+| [Fancy, BreathingText]               | 174 px   | 44                       | 242 ms | 45%  | 164 MB |
+| JavaScript, every letter every frame | 55 px    | 2                        | 255 ms | 59%  | 47 MB  |
+| CSS, one animation per letter        | 56 px    | 2                        | 257 ms | 56%  | 61 MB  |
+
+**It follows the pointer.**
+
+|                                      | Movement | Letters that change line | Time   | CPU | Memory |
+| ------------------------------------ | -------- | ------------------------ | ------ | --- | ------ |
+| weight-sweep                         | 0 px     | 0                        | 128 ms | 28% | 32 MB  |
+| [Magnet Type, MagnetChar]            | 13 px    | 0                        | 136 ms | 30% | 81 MB  |
+| [React Bits, VariableProximity]      | 34 px    | 0                        | 802 ms | 98% | 222 MB |
+| [Fancy, VariableFontCursorProximity] | 169 px   | 49                       | 719 ms | 90% | 132 MB |
+
+[FloodText]: https://github.com/over-punch/FloodText
+[Magnet Type, MagnetChar]: https://github.com/over-punch/MagnetType
+[React Bits, VariableProximity]: https://reactbits.dev/text-animations/variable-proximity
+[Fancy, BreathingText]: https://www.fancycomponents.dev/docs/components/text/breathing-text
+[Fancy, VariableFontCursorProximity]: https://www.fancycomponents.dev/docs/components/text/variable-font-cursor-proximity
+
+`pnpm bench:rivals` runs it again. Movement is the furthest any letter goes from its place, and time is the main thread's, for each second; CPU is the whole browser's, of one core; memory is what the moving text adds after 20 seconds.
+
+## Pausing
+
+Motion that starts by itself, runs for more than five seconds and stands beside other content needs a way to stop it: that is [WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html), and the wave is such motion.
+
+### A pause button
+
+One button for every text on the page, with the tag:
+
+```js
+button.addEventListener('click', () => {
+  const paused = button.getAttribute('aria-pressed') !== 'true';
+  button.setAttribute('aria-pressed', paused);
+  for (const text of document.querySelectorAll('weight-sweep')) text.paused = paused;
+});
+```
+
+In React, Vue, Svelte and Angular `paused` is an option like any other:
+
+```jsx
+const [paused, setPaused] = useState(false);
+
+<WeightSweep as="h1" paused={paused}>Hello</WeightSweep>
+<button aria-pressed={paused} onClick={() => setPaused(!paused)}>Pause</button>
+```
+
+### Reduced motion
 
 When the system asks for less motion, the wave never starts. The lens still follows the pointer, as it moves only when the reader does. Use `lens="false"` to turn that off too.
 

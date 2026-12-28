@@ -10,10 +10,12 @@ import { SYMBOLS, TEXT, type Framework, type Name } from 'virtual:snippets';
 import type { Lens, Wave } from 'weight-sweep';
 import { Anchor } from '@/components/Anchor';
 import { Code } from '@/components/Code';
+import { Benchmark } from '@/components/Benchmark';
 import { Example } from '@/components/Example';
 import { Install } from '@/components/Install';
 import { Links, link } from '@/components/Links';
 import { Page } from '@/components/Page';
+import { Steady } from '@/components/Steady';
 import { Weights, type Range } from '@/components/Weights';
 import { WhyCheap } from '@/components/WhyCheap';
 import { Separator } from '@/components/ui/separator';
@@ -136,21 +138,27 @@ export const App = () => {
         <h1 className="tint mt-[clamp(2rem,7vw,5rem)] text-[clamp(1.75rem,10.5vw,8rem)] leading-[1.15]">
           <weight-sweep>{'<weight-sweep>'}</weight-sweep>
         </h1>
-        <p className="mx-auto mt-6 max-w-152 text-[clamp(1.125rem,2vw,1.375rem)] leading-normal text-balance">
-          A web component that sweeps a variable font’s weight through text, letter by letter, while
-          the line stays put.
+        <p className="mt-6 text-[clamp(1.375rem,3vw,2rem)] leading-tight font-semibold text-balance">
+          The weight moves. The text doesn’t.
         </p>
-        <Install />
-        <nav aria-label="Site" className="mt-4 flex justify-center gap-2">
-          <a className={link} href="./docs/">
-            <BookOpen aria-hidden className="size-6" />
-            Docs
-          </a>
-          <Links />
-        </nav>
+        <p className="mt-3 text-[clamp(1.125rem,2vw,1.375rem)] leading-normal text-balance text-muted-foreground">
+          Animate font weight letter by letter, with no layout shift.
+        </p>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
+          <Install />
+          <nav aria-label="Site" className="flex">
+            <a className={link} href="./docs/">
+              <BookOpen aria-hidden className="size-6" />
+              Docs
+            </a>
+            <Links />
+          </nav>
+        </div>
       </header>
 
       <main className="grow">
+        <Separator />
+        <Steady />
         <Separator />
         <WhyCheap />
         {FEATURES.map((feature) => (
@@ -182,6 +190,8 @@ export const App = () => {
             </section>
           </Fragment>
         ))}
+        <Separator />
+        <Benchmark />
       </main>
     </Page>
   );

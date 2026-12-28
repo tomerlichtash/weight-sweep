@@ -82,6 +82,11 @@
   }
 }
 
+/* A sweep without what holds its letters, to show the difference. */
+.loose .sweep-letter {
+  letter-spacing: normal !important;
+}
+
 .code pre {
   @apply rounded-lg border px-5 py-4 font-mono text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap;
   /* Over the theme's own, which comes inline. */
