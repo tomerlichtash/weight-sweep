@@ -25,7 +25,7 @@ try {
       i { position: absolute; top: 36px; height: 380px; width: 1px; background: #ffc53d; opacity: 0.35 }
       h1 { position: absolute; left: 102px; bottom: 92px; font-size: 52px; font-weight: 650 }
       h2 { position: absolute; left: 102px; bottom: 46px; font-size: 27px; font-weight: 400; color: #a0a0ae }
-      .sweep-letter { color: color-mix(in oklab, #ffc53d calc((var(--sweep-w) - 100) / 7 * 1%), currentColor) }
+      .sweep-letter { color: color-mix(in oklab, #ffc53d calc(var(--sweep-u) * 100%), currentColor) }
     </style>
     <div><p>weight-sweep</p><p>weight-sweep</p><p>weight-sweep</p></div>
     <h1>The weight moves. The text doesn’t.</h1>

@@ -129,11 +129,36 @@ Two more options, everywhere but on the tag: `grain`, the step weights are round
 
 ### Styling
 
-`--sweep-w` holds each letter's weight, for color or anything else that should follow it. The element has `data-sweep`: `wave`, `lens` or `still`.
+`--sweep-u` says how far each letter is from rest, 0, to the peak, 1, for color or anything else that should follow it. `--sweep-w` is its weight.
 
 ```css
 .sweep-letter {
-  color: color-mix(in oklab, tomato calc((var(--sweep-w) - 100) / 7 * 1%), currentColor);
+  color: color-mix(in oklab, tomato calc(var(--sweep-u) * 100%), currentColor);
+}
+```
+
+The element has `data-sweep`: `wave`, `lens` or `still`. It has `data-sweep-ready` once the letters hold their widths, for a script that comes after `ready`, or to hide the text until then:
+
+```css
+@media (scripting: enabled) {
+  weight-sweep:not([data-sweep-ready]) {
+    animation: wait 3s step-end;
+  }
+}
+@keyframes wait {
+  from {
+    visibility: hidden;
+  }
+}
+```
+
+After 3 seconds the text shows anyway, should the script never arrive.
+
+If the color has a transition, turn it off under the pointer, where every letter changes all the time:
+
+```css
+[data-sweep='lens'] .sweep-letter {
+  transition: none;
 }
 ```
 
