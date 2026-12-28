@@ -145,6 +145,38 @@ const COPIED = [
   'textTransform',
 ] as const;
 
+/** Whether the browser rounds each letter to whole pixels, as Chrome does on Linux: no spacing in
+ *  em can hold such letters. Measured at the size they are set in, as a pixel is nothing at the
+ *  1000px of `spacings`. */
+export const rounds = (root: HTMLElement, letters: HTMLElement[], weights: number[]) => {
+  const probe = document.createElement('span');
+  probe.style.cssText = 'position: absolute; visibility: hidden; white-space: pre';
+  const pairs = styles(letters).flatMap(({ css, letters }) =>
+    [...new Set(letters.map((el) => el.textContent!))].flatMap((ch) =>
+      weights.map((w) =>
+        ['auto', 'geometricPrecision'].map((rendering) => {
+          const s = document.createElement('span');
+          s.textContent = ch;
+          for (const p of COPIED) s.style[p] = css[p];
+          s.style.fontSize = css.fontSize;
+          s.style.fontWeight = String(w);
+          s.style.textRendering = rendering;
+          // A box of its own: Firefox kerns a letter with the one beside it, across elements.
+          s.style.display = 'inline-block';
+          probe.append(s);
+          return s;
+        }),
+      ),
+    ),
+  );
+  root.append(probe);
+  // The width before any transform: scaled down, a pixel would pass for nothing.
+  const width = (el: Element) => parseFloat(getComputedStyle(el).width);
+  const off = pairs.some(([a, b]) => Math.abs(width(a) - width(b)) > 0.05);
+  probe.remove();
+  return off;
+};
+
 /** Measures every distinct letter at every weight, one layout pass per style, and returns for
  *  each letter the letter-spacing that holds it at its width at `weights[pin]`. In em, so any
  *  later font size carries it; as spacing, so letters stay inline text and a selection runs

@@ -195,6 +195,7 @@ The other ways to sweep a weight through text letter by letter: libraries, each 
 - Not with `text-transform: capitalize`: the widths come out wrong. Write the capitals in the text.
 - Kerning and ligatures are off inside a swept text.
 - `prefers-reduced-motion` stops the wave. The lens still follows the pointer.
+- In Chrome on Linux, call `refresh()` if the window moves to a screen of another pixel density.
 - For a font with an optical size axis, call `refresh()` if the font size changes.
 
 ## Development
