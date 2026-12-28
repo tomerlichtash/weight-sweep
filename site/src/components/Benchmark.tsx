@@ -4,30 +4,30 @@ import { Bars } from '@/components/Bars';
 
 // `pnpm bench:rivals`. The README has the same numbers.
 const RIVALS = [
-  { name: 'weight-sweep', px: 0.1, cpu: 26, mb: 31 },
+  { name: 'weight-sweep', px: 0.1, cpu: 32, mb: 31 },
   {
     name: 'FloodText',
     href: 'https://github.com/over-punch/FloodText',
     px: 59.8,
-    cpu: 79,
+    cpu: 69,
     mb: 122,
   },
   {
     name: 'React Bits, VariableProximity',
     href: 'https://reactbits.dev/text-animations/variable-proximity',
     px: 57.6,
-    cpu: 130,
-    mb: 347,
+    cpu: 129,
+    mb: 362,
   },
   {
     name: 'Fancy, BreathingText',
     href: 'https://www.fancycomponents.dev/docs/components/text/breathing-text',
-    px: 173.8,
-    cpu: 45,
-    mb: 164,
+    px: 174.4,
+    cpu: 44,
+    mb: 163,
   },
-  { name: 'JavaScript, every letter every frame', px: 55.1, cpu: 59, mb: 47 },
-  { name: 'CSS, one animation per letter', px: 55.6, cpu: 56, mb: 61 },
+  { name: 'JavaScript, every letter every frame', px: 55, cpu: 52, mb: 51 },
+  { name: 'CSS, one animation per letter', px: 55.6, cpu: 53, mb: 63 },
 ];
 const MEASURES = [
   { key: 'px' as const, unit: 'px', title: 'Movement', about: 'the furthest a letter strays' },

@@ -214,25 +214,25 @@ Nearly all of the memory is the browser's own; the JavaScript heap stays under 1
 
 The other ways to sweep a weight through text letter by letter: libraries, each as its author wrote it, and plain JavaScript and CSS. `pnpm bench:rivals`: 330 letters going from 100 to 800 and back, in headless Chrome on an Apple M1 Pro. Movement is the furthest any letter goes from its place; time is the main thread's, for each second; CPU is the whole browser's, of one core; memory is what the moving text adds after 20 seconds.
 
-**It moves by itself.** weight-sweep runs `swell` here, where every letter moves at once as in the others. In its default wave most are at rest, and it takes 79 ms and 20%.
+**It moves by itself.** weight-sweep runs `swell` here, where every letter moves at once as in the others. In its default wave most are at rest, and it takes 63 ms and 22%.
 
 |                                      | Movement | Letters that change line | Time   | CPU  | Memory |
 | ------------------------------------ | -------- | ------------------------ | ------ | ---- | ------ |
-| weight-sweep                         | 0.1 px   | 0                        | 92 ms  | 26%  | 31 MB  |
-| [FloodText]                          | 60 px    | 0                        | 323 ms | 79%  | 122 MB |
-| [React Bits, VariableProximity]      | 58 px    | 0                        | 997 ms | 130% | 347 MB |
-| [Fancy, BreathingText]               | 174 px   | 44                       | 242 ms | 45%  | 164 MB |
-| JavaScript, every letter every frame | 55 px    | 2                        | 255 ms | 59%  | 47 MB  |
-| CSS, one animation per letter        | 56 px    | 2                        | 257 ms | 56%  | 61 MB  |
+| weight-sweep                         | 0.1 px   | 0                        | 113 ms | 32%  | 31 MB  |
+| [FloodText]                          | 60 px    | 0                        | 278 ms | 69%  | 122 MB |
+| [React Bits, VariableProximity]      | 58 px    | 0                        | 997 ms | 129% | 362 MB |
+| [Fancy, BreathingText]               | 174 px   | 44                       | 261 ms | 44%  | 163 MB |
+| JavaScript, every letter every frame | 55 px    | 2                        | 245 ms | 52%  | 51 MB  |
+| CSS, one animation per letter        | 56 px    | 2                        | 243 ms | 53%  | 63 MB  |
 
 **It follows the pointer.**
 
 |                                      | Movement | Letters that change line | Time   | CPU | Memory |
 | ------------------------------------ | -------- | ------------------------ | ------ | --- | ------ |
-| weight-sweep                         | 0 px     | 0                        | 128 ms | 28% | 32 MB  |
-| [Magnet Type, MagnetChar]            | 13 px    | 0                        | 136 ms | 30% | 81 MB  |
-| [React Bits, VariableProximity]      | 34 px    | 0                        | 802 ms | 98% | 222 MB |
-| [Fancy, VariableFontCursorProximity] | 169 px   | 49                       | 719 ms | 90% | 132 MB |
+| weight-sweep                         | 0 px     | 0                        | 125 ms | 31% | 34 MB  |
+| [Magnet Type, MagnetChar]            | 13 px    | 0                        | 135 ms | 31% | 82 MB  |
+| [React Bits, VariableProximity]      | 34 px    | 0                        | 803 ms | 98% | 211 MB |
+| [Fancy, VariableFontCursorProximity] | 169 px   | 49                       | 728 ms | 90% | 127 MB |
 
 [FloodText]: https://github.com/over-punch/FloodText
 [Magnet Type, MagnetChar]: https://github.com/over-punch/MagnetType
