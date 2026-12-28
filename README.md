@@ -43,6 +43,7 @@ sweep(el, { wave: 'pass', lens: 'aura', touch: 'instant', weights: [200, 700] })
 - `touch`: `hold`, the default: a finger held 150ms takes the lens. `instant`: at once, and the page does not scroll from the text. Or `false`.
 - `weights`: at rest and at the peak. Default 100 and 800.
 - `symbols`: sweep punctuation and symbols too, not only letters and digits. Off by default.
+- `paused`: the wave does not run. For a pause button, which motion that starts by itself needs ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)). Changing it does not start the sweep over.
 
 ## Your own motion
 

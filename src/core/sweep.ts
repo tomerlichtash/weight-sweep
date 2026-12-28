@@ -25,6 +25,9 @@ export type SweepOptions = {
   grain?: number;
   /** Sweeps punctuation and symbols too, not only letters and digits. Default false. */
   symbols?: boolean;
+  /** Starts with the wave stopped, until `play()`. The lens works. Every framework's piece and the
+   *  tag can change it as the text runs, for a button that stops the motion. Default false. */
+  paused?: boolean;
   /** The motion while nothing points at the text: `shuffled` (the default), letters in a random
    *  order; `pass`, a crest from side to side; `ripple`, a ring from the middle out; `swell`, soft
    *  crests that never rest; `breathe`, all of it at once; or your own. */
@@ -110,6 +113,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
     weights: [rest, peak] = [100, 800],
     grain = 10,
     symbols = false,
+    paused = false,
     wave: motion = 'shuffled',
     lens = true,
     touch = 'hold',
@@ -137,7 +141,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
   let loaded = false;
   let pinned = false;
   let dead = false;
-  let playing = true;
+  let playing = !paused;
   let shown = false;
   let pressed = false;
   let held = false;
