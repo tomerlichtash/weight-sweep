@@ -47,7 +47,8 @@ export const Benchmark = () => (
     <Bars rows={RIVALS} measures={MEASURES} className="mt-8" lead />
     <p className="mt-3 text-sm text-muted-foreground">
       330 letters going from 100 to 800 and back, all of them moving, in headless Chrome on an Apple
-      M1 Pro. CPU of the whole browser; memory after 20 seconds.
+      M1 Pro. CPU of the whole browser; memory after 20 seconds. A full bar is the highest of the
+      six.
     </p>
   </section>
 );

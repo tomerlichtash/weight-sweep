@@ -84,17 +84,19 @@ export const Bars = <Key extends string>({ rows, measures, className, lead }: Pr
                 >
                   {title}
                 </span>
-                <div className="flex grow items-center gap-3 pr-20">
-                  <div
-                    className={cn(
-                      'bar h-2 rounded-r-sm bg-muted-foreground',
-                      i === 0 && 'bg-heavy',
-                      i === 0 && lead && 'h-4',
-                    )}
-                    // The cheaper, the sooner it is there.
-                    style={{ width: `${share * 100}%`, animationDuration: `${share * 0.8}s` }}
-                  />
-                  <span className="-mr-20 whitespace-nowrap">
+                <div className="flex grow items-center gap-3">
+                  {/* The track ends where the longest bar of the measure does. */}
+                  <div className={cn('h-2 grow rounded-r-sm bg-muted', i === 0 && lead && 'h-4')}>
+                    <div
+                      className={cn(
+                        'bar h-full rounded-r-sm bg-muted-foreground',
+                        i === 0 && 'bg-heavy',
+                      )}
+                      // The cheaper, the sooner it is there.
+                      style={{ width: `${share * 100}%`, animationDuration: `${share * 0.8}s` }}
+                    />
+                  </div>
+                  <span className="w-18 shrink-0 whitespace-nowrap">
                     {cost[key]}
                     {unit === '%' ? unit : ` ${unit}`}
                   </span>
