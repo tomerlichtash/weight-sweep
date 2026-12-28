@@ -43,6 +43,23 @@ export const pass: Wave = ({ index, count }, ms) => {
   return ease(Math.max(0, 1 - Math.abs(index - at) / 3));
 };
 
+/** A ring from the middle of the text to its edges, then the next. It is measured in the text's
+ *  box, so it takes as long to cross any text, and is a little wider than high in a wide one. */
+export const ripple: Wave = ({ x, y }, ms) => {
+  // 1 at the middle of each side, 1.41 in the corners.
+  const distance = Math.hypot(x - 0.5, y - 0.5) * 2;
+  const ring = ((ms % 2800) / 2800) * 2.1 - 0.35;
+  return ease(Math.max(0, 1 - Math.abs(distance - ring) / 0.35));
+};
+
+/** Soft crests, 14 letters apart, rolling through the text without a rest. */
+export const swell: Wave = ({ index }, ms) =>
+  // Grows from rest, or every letter would jump to its place at the start.
+  ease(Math.min(1, ms / 1200)) * (0.5 + 0.5 * Math.cos(2 * Math.PI * (ms / 2400 - index / 14)));
+
+/** The whole text at once, heavier and lighter. */
+export const breathe: Wave = (_, ms) => 0.5 - 0.5 * Math.cos((2 * Math.PI * ms) / 3600);
+
 /** How far a letter is from rest (0) to peak (1), `distance` pixels from the pointer. `reach` is
  *  the distance the built-in shapes work in: 8rem, or more for large text. */
 export type Lens = (distance: number, reach: number) => number;

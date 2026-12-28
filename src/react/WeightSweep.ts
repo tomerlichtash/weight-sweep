@@ -25,13 +25,15 @@ export const WeightSweep = ({
   as = 'span',
   weights,
   grain,
+  symbols,
+  paused,
   wave,
   lens,
   touch,
   onLens,
   ...rest
 }: WeightSweepProps): ReactElement => {
-  const options = { weights, grain, wave, lens, touch, onLens };
+  const options = { weights, grain, symbols, paused, wave, lens, touch, onLens };
   const ref = useRef<HTMLElement>(null);
   const following = useRef<ReturnType<typeof follow>>(null);
   // Before the one that starts: on the first render there is nothing to update yet.

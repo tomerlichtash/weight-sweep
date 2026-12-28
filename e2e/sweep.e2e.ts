@@ -41,8 +41,8 @@ const state = (page: Page) => page.locator('#t').getAttribute('data-sweep');
 
 /** How far any letter strays, in px, between every letter at rest and every letter at the peak,
  *  the last letter's far edge included. */
-const drift = (page: Page, html: string) =>
-  mount(page, html, '{ lens: false, wave: () => window.u ?? 0 }').then(() =>
+const drift = (page: Page, html: string, more = '') =>
+  mount(page, html, `{ lens: false, wave: () => window.u ?? 0, ${more} }`).then(() =>
     page.evaluate(async () => {
       const lit = () => document.querySelectorAll('.sweep-letter[style*="--sweep-w"]').length;
       const read = () =>
@@ -58,7 +58,12 @@ const drift = (page: Page, html: string) =>
     }),
   );
 
-for (const [name, html] of [
+for (const [name, html, more] of [
+  [
+    'symbols',
+    '<p id="t" style="font-size:40px">“Rock + roll”: 100% (or more), &lt;b&gt; & co.!</p>',
+    'symbols: true',
+  ],
   ['plain text', '<p id="t" style="font-size:40px">Every letter keeps its place in the line</p>'],
   ['Hebrew', '<p id="t" dir="rtl" style="font-size:40px">אות אחר אות, והשורה עומדת</p>'],
   [
@@ -72,7 +77,7 @@ for (const [name, html] of [
   ],
 ])
   test(`no letter moves between rest and peak: ${name}`, async ({ page }) => {
-    const { lit, max } = await drift(page, html);
+    const { lit, max } = await drift(page, html, more);
     expect(lit).toBeGreaterThan(10);
     expect(max).toBeLessThan(0.5);
   });

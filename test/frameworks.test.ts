@@ -212,6 +212,74 @@ it('the tag reads its attributes and refuses a name it does not know', async () 
   expect(() => sweep(host, { wave: 'pas' as 'pass' })).toThrow(/no wave "pas"/);
 });
 
+it('the tag sweeps symbols when the attribute is there', async () => {
+  const host = box();
+  const el = document.createElement(tag);
+  el.textContent = 'a, b!';
+  host.append(el);
+  expect([el.symbols, lettersOf(host)]).toEqual([false, 'ab']);
+  el.toggleAttribute('symbols', true);
+  await Promise.resolve();
+  expect([el.symbols, lettersOf(host)]).toEqual([true, 'a,b!']);
+  el.setAttribute('symbols', 'false');
+  await Promise.resolve();
+  expect(lettersOf(host)).toBe('ab');
+  el.remove();
+});
+
+it('React: symbols is an option, not an attribute of the element', async () => {
+  const host = box();
+  const root = createRoot(host);
+  await act(async () => root.render(createElement(WeightSweep, { symbols: true }, 'a, b!')));
+  expect(lettersOf(host)).toBe('a,b!');
+  expect(host.querySelector('[symbols]')).toBeNull();
+  await act(async () => root.unmount());
+});
+
+it('paused stops and starts the running sweep, and does not start it over', async () => {
+  const host = box();
+  const el = document.createElement(tag);
+  el.textContent = 'text';
+  el.toggleAttribute('paused', true);
+  host.append(el);
+  const { sweep } = el;
+  expect(el.dataset.sweep).toBe('still');
+  el.removeAttribute('paused');
+  await Promise.resolve();
+  expect([el.dataset.sweep, el.sweep]).toEqual(['wave', sweep]);
+  el.paused = true;
+  await Promise.resolve();
+  expect([el.dataset.sweep, el.sweep]).toEqual(['still', sweep]);
+  // Another option starts it over, still paused.
+  el.wave = 'pass';
+  await Promise.resolve();
+  expect(el.sweep).not.toBe(sweep);
+  expect(el.dataset.sweep).toBe('still');
+  el.remove();
+});
+
+it('React: paused is an option, and a pause() by hand outlives a render', async () => {
+  const host = box();
+  const root = createRoot(host);
+  const show = (props: object) =>
+    act(async () => root.render(createElement(WeightSweep, props, 'text')));
+  await show({ paused: true });
+  const el = host.querySelector<HTMLElement>('[data-sweep]')!;
+  expect([el.dataset.sweep, el.hasAttribute('paused')]).toEqual(['still', false]);
+  await show({ paused: false });
+  expect(el.dataset.sweep).toBe('wave');
+  await act(async () => root.unmount());
+
+  const p = document.createElement('p');
+  p.textContent = 'text';
+  host.append(p);
+  const following = follow(p, { onLens: () => {} });
+  following.sweep.pause();
+  following.update({ onLens: () => {} });
+  expect(p.dataset.sweep).toBe('still');
+  following.destroy();
+});
+
 it('what a translator does inside a word is left alone', async () => {
   const el = document.createElement('p');
   el.textContent = 'text';

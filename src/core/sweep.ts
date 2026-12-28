@@ -1,10 +1,13 @@
 import { dress } from './css.js';
 import {
   aura,
+  breathe,
   pass,
   peak as peakLens,
+  ripple,
   shuffle,
   shuffled,
+  swell,
   type Lens,
   type Letter,
   type Wave,
@@ -20,9 +23,15 @@ export type SweepOptions = {
   /** Weights are rounded to steps of about this, so the font is instanced a few dozen times
    *  rather than once per integer. Default 10. */
   grain?: number;
+  /** Sweeps punctuation and symbols too, not only letters and digits. Default false. */
+  symbols?: boolean;
+  /** Starts with the wave stopped, until `play()`. The lens works. Every framework's piece and the
+   *  tag can change it as the text runs, for a button that stops the motion. Default false. */
+  paused?: boolean;
   /** The motion while nothing points at the text: `shuffled` (the default), letters in a random
-   *  order; `pass`, a crest from side to side; or your own. */
-  wave?: 'shuffled' | 'pass' | Wave;
+   *  order; `pass`, a crest from side to side; `ripple`, a ring from the middle out; `swell`, soft
+   *  crests that never rest; `breathe`, all of it at once; or your own. */
+  wave?: 'shuffled' | 'pass' | 'ripple' | 'swell' | 'breathe' | Wave;
   /** The weight follows the pointer. `peak`: heaviest under it. `aura`: at rest under it, with a
    *  heavy ring around. Default true: `peak` for a mouse, `aura` for a finger, which hides what
    *  is under it. Or a shape of your own. False turns touch off too. */
@@ -59,7 +68,7 @@ type Cell = {
 };
 
 const HOLD = 150;
-const WAVES = { shuffled: shuffled(), pass };
+const WAVES = { shuffled: shuffled(), pass, ripple, swell, breathe };
 const LENSES = { peak: peakLens, aura };
 
 /** What a name stands for; a function stands for itself. */
@@ -103,6 +112,8 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
   const {
     weights: [rest, peak] = [100, 800],
     grain = 10,
+    symbols = false,
+    paused = false,
     wave: motion = 'shuffled',
     lens = true,
     touch = 'hold',
@@ -130,7 +141,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
   let loaded = false;
   let pinned = false;
   let dead = false;
-  let playing = true;
+  let playing = !paused;
   let shown = false;
   let pressed = false;
   let held = false;
@@ -350,7 +361,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
     // Until the font is in, a resize must not pin the letters in the one standing in for it.
     loaded = false;
     sized.disconnect();
-    const parts = split(root);
+    const parts = split(root, symbols);
     restore = parts.restore;
     watch.observe(root, { childList: true, characterData: true, subtree: true });
     for (const t of parts.texts) watch.observe(t, { characterData: true });
