@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.2](https://github.com/tomerlichtash/weight-sweep/compare/v0.1.1...v0.1.2) (2026-12-28)
+
+
+### Features
+
+* --sweep-u and data-sweep-ready, for CSS and late scripts ([#18](https://github.com/tomerlichtash/weight-sweep/issues/18)) ([dac7ad1](https://github.com/tomerlichtash/weight-sweep/commit/dac7ad122de1a42e6ef62439e5f8a6e5c11b2350))
+* progress, an option for --sweep-u ([#21](https://github.com/tomerlichtash/weight-sweep/issues/21)) ([f9125f6](https://github.com/tomerlichtash/weight-sweep/commit/f9125f67e15bdf12977d3645dcd258ae66f78e17))
+
+
+### Bug Fixes
+
+* no thinner text at rest in Chrome on a Mac ([#17](https://github.com/tomerlichtash/weight-sweep/issues/17)) ([7e18f89](https://github.com/tomerlichtash/weight-sweep/commit/7e18f89b1c1436d69dec666f6e723333174ba358))
+
+
+### Documentation
+
+* Astro, with an example ([#19](https://github.com/tomerlichtash/weight-sweep/issues/19)) ([dd2183f](https://github.com/tomerlichtash/weight-sweep/commit/dd2183f0668ed8d41cfe106ff032e2b43c291219))
+* benchmark figures, measured again ([#23](https://github.com/tomerlichtash/weight-sweep/issues/23)) ([293f386](https://github.com/tomerlichtash/weight-sweep/commit/293f386642361382a14af37bc48cd1d1cde06b36))
+
 ## [0.1.1](https://github.com/tomerlichtash/weight-sweep/compare/v0.1.0...v0.1.1) (2026-12-28)
 
 
