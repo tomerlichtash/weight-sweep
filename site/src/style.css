@@ -65,7 +65,7 @@
 }
 
 .tint .sweep-letter {
-  color: color-mix(in oklab, var(--heavy) calc((var(--sweep-w) - 100) / 7 * 1%), currentColor);
+  color: color-mix(in oklab, var(--heavy) calc(var(--sweep-u) * 100%), currentColor);
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -98,7 +98,7 @@ const FEATURES: { Icon: LucideIcon; title: string; about: string; examples: Show
       {
         name: 'color',
         title: 'Color by weight',
-        about: 'Each letter carries its weight in --sweep-w, for CSS to use.',
+        about: 'Each letter says how far it is from rest to peak in --sweep-u, for CSS to use.',
         show: () => <weight-sweep className="tint">{TEXT}</weight-sweep>,
       },
       {

@@ -18,7 +18,7 @@ const examples = {
   touch: { option: ['touch', 'instant'] },
   color: {
     css: `.sweep-letter {
-  color: color-mix(in oklab, royalblue calc((var(--sweep-w) - 100) / 7 * 1%), currentColor);
+  color: color-mix(in oklab, royalblue calc(var(--sweep-u) * 100%), currentColor);
 }`,
   },
   weights: { option: ['weights', WEIGHTS] },

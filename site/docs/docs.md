@@ -253,19 +253,53 @@ An element can be swept once at a time: call `destroy()` before you sweep it aga
 
 ## Styling
 
-Each letter is a `.sweep-letter`, and `--sweep-w` holds its weight, for color or anything else that should follow it:
+Each letter is a `.sweep-letter`, and `--sweep-u` says how far it is from rest, 0, to the peak, 1, for color or anything else that should follow it:
 
 ```css
 .sweep-letter {
-  color: color-mix(in oklab, royalblue calc((var(--sweep-w) - 100) / 7 * 1%), currentColor);
+  color: color-mix(in oklab, royalblue calc(var(--sweep-u) * 100%), currentColor);
 }
 ```
+
+`--sweep-w` is the letter's weight. If the two `weights` are the same, `--sweep-u` stays 0.
 
 The element has `data-sweep`, which says what it is doing: `wave`, `lens` or `still`.
 
 ```css
 h1[data-sweep='lens'] {
   cursor: crosshair;
+}
+```
+
+It has `data-sweep-ready` once the letters hold their widths, and loses it while a new text is measured. A script that comes too late for the `ready` promise can look for it, and CSS can hide the text until then:
+
+```css
+@media (scripting: enabled) {
+  weight-sweep:not([data-sweep-ready]) {
+    animation: wait 3s step-end;
+  }
+}
+@keyframes wait {
+  from {
+    visibility: hidden;
+  }
+}
+```
+
+After 3 seconds the text shows anyway, should the script never arrive.
+
+Hide it with `visibility`, not `display: none`: a text with no size is never measured.
+
+### Transitions
+
+If the color has a transition, turn it off under the pointer. There every letter changes all the time, and each would run a transition of its own:
+
+```css
+.sweep-letter {
+  transition: color 0.2s;
+}
+[data-sweep='lens'] .sweep-letter {
+  transition: none;
 }
 ```
 

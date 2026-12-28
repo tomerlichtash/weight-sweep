@@ -346,6 +346,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
         c.el.style.letterSpacing = c.spacing![c.level];
       }
       pinned = true;
+      root.dataset.sweepReady = '';
       resolve();
       sync();
     }
@@ -394,11 +395,14 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
     restore();
     if (pinned) ready = new Promise((r) => (resolve = r));
     pinned = false;
+    delete root.dataset.sweepReady;
     sync();
     build();
   };
 
-  root.style.setProperty('--sweep-w', String(rest));
+  // What a letter's --sweep-u is made of; the span is never 0, to divide by.
+  const vars = { '--sweep-w': rest, '--sweep-rest': rest, '--sweep-span': peak - rest || 1 };
+  for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, String(value));
   sync();
   build();
 
@@ -426,10 +430,11 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
       sized.disconnect();
       watch.disconnect();
       restore();
-      root.style.removeProperty('--sweep-w');
+      Object.keys(vars).forEach((name) => root.style.removeProperty(name));
       if (!root.getAttribute('style')) root.removeAttribute('style');
       delete root.dataset.sweep;
       delete root.dataset.sweepTouch;
+      delete root.dataset.sweepReady;
       root.removeAttribute('data-sweep-exact');
       mounted.delete(root);
     },

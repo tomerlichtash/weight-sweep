@@ -458,6 +458,83 @@ test('at rest a text looks as it would without the sweep', async ({ page }) => {
   expect(swept.equals(await text.screenshot())).toBe(true);
 });
 
+for (const [name, weights, half] of [
+  ['heavier at the peak', [100, 800], 450],
+  ['lighter at the peak', [800, 200], 500],
+  ['the same', [400, 400], 400],
+] as const)
+  test(`--sweep-u goes from 0 to 1: ${name}`, async ({ page }) => {
+    await mount(
+      page,
+      '<p id="t">Some text</p>',
+      `{ lens: false, weights: [${weights}], wave: () => window.u ?? 0 }`,
+    );
+    // Through a color, as it is used: 0 is black and 1 is white.
+    await page.addStyleTag({
+      content:
+        '.sweep-letter { color: color-mix(in srgb, white calc(var(--sweep-u) * 100%), black) }',
+    });
+    const seen = () =>
+      page
+        .locator('.sweep-letter')
+        .first()
+        .evaluate((l) => {
+          const { color, fontWeight } = getComputedStyle(l);
+          const c = document.createElement('canvas').getContext('2d')!;
+          c.fillStyle = color;
+          c.fillRect(0, 0, 1, 1);
+          return [Number(fontWeight), c.getImageData(0, 0, 1, 1).data[0] / 255];
+        });
+    const equal = weights[0] === (weights[1] as number);
+    for (const [u, w] of [
+      [0, weights[0]],
+      [0.5, half],
+      [1, weights[1]],
+    ]) {
+      await page.evaluate((u) => Object.assign(window, { u }), u);
+      await expect.poll(async () => (await seen())[0]).toBeCloseTo(w, 0);
+      expect((await seen())[1]).toBeCloseTo(equal ? 0 : u, 1);
+    }
+  });
+
+test('the ready mark is there with the promise, and goes for a new text and at the end', async ({
+  page,
+}) => {
+  await mount(page, '<p id="t">Some text</p>');
+  const seen = await page.evaluate(async () => {
+    const { s } = window as unknown as Win;
+    const el = document.getElementById('t')!;
+    const has = () => el.hasAttribute('data-sweep-ready');
+    const seen = [has()];
+    s.refresh();
+    seen.push(has());
+    await s.ready;
+    seen.push(has());
+    s.destroy();
+    return [...seen, el.outerHTML];
+  });
+  expect(seen).toEqual([true, false, true, '<p id="t">Some text</p>']);
+});
+
+test('a text hidden until it is ready shows then, or in the end without us', async ({ page }) => {
+  await page.goto('/e2e/page.html');
+  // As in the README, with a shorter wait for the text that is never swept.
+  await page.addStyleTag({
+    content: `weight-sweep:not([data-sweep-ready]) { animation: wait 60s step-end }
+      #never { animation-duration: 1s !important }
+      @keyframes wait { from { visibility: hidden } }`,
+  });
+  await page.evaluate(() => {
+    document.body.innerHTML =
+      '<weight-sweep id="t">Some text</weight-sweep> <weight-sweep id="never">Other</weight-sweep>';
+  });
+  await expect(page.locator('#t')).toBeHidden();
+  await expect(page.locator('#never')).toBeHidden();
+  await expect(page.locator('#never')).toBeVisible();
+  await page.evaluate(() => import('/dist/element/WeightSweepElement.js' as string));
+  await expect(page.locator('#t')).toBeVisible();
+});
+
 test('rounding is seen through a small scale, and in a single letter', async ({ page }) => {
   const exact = () => page.locator('#t').evaluate((el) => el.hasAttribute('data-sweep-exact'));
   await mount(page, '<p id="t" style="font-size:40px">Every letter</p>');
