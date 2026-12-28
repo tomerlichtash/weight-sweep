@@ -1,5 +1,4 @@
 import type { Wave } from 'weight-sweep';
-import { Anchor } from '@/components/Anchor';
 
 const TEXT = 'The quick brown fox';
 
@@ -17,24 +16,25 @@ const fill: Wave = ({ index, count }, ms) => {
   return passed(0) - passed(0.5);
 };
 
-/** The same sweep twice, one without what holds the letters. The name after each is pushed around
- *  by the first and stands still after the second. */
+/** The same sweep twice, one without what holds the letters, each after its name. */
 export const Steady = () => (
   <section className="grid items-center gap-x-12 gap-y-4 py-8 lg:grid-cols-[14rem_1fr]">
-    <Anchor as="h2" title="No layout shift" className="text-2xl" />
+    <h2 className="text-2xl font-semibold">No layout shift</h2>
     <div className="grid gap-1 text-[clamp(1rem,5.2vw,1.5rem)] whitespace-nowrap">
       {[
         { mark: '❌', name: 'font-weight', className: 'loose' },
         { mark: '✅', name: 'weight-sweep', className: undefined },
       ].map(({ mark, name, className }) => (
         <p key={name}>
-          <span aria-hidden className="mr-3 text-base">
-            {mark}
+          <span className="mr-4 inline-block w-[9.5em] font-mono text-[0.6em] text-muted-foreground">
+            <span aria-hidden className="mr-2">
+              {mark}
+            </span>
+            {name}
           </span>
           <weight-sweep wave={fill} className={className}>
             {TEXT}
           </weight-sweep>
-          <span className="ml-3 font-mono text-[0.6em] text-muted-foreground">{name}</span>
         </p>
       ))}
     </div>

@@ -24,8 +24,7 @@ const growInView = (table: HTMLTableElement) => {
 };
 
 /** A row for each way of writing the wave, ours first, with a bar for each measure on a scale of
- *  its own. Below desktop width the name stands above its bars; on one, the section's title or
- *  text may be pulled into the table's empty corner. */
+ *  its own. Below desktop width the name stands above its bars, each on a line of its own. */
 export const Bars = <Key extends string>({ rows, measures, className, lead }: Props<Key>) => (
   <table
     ref={growInView}
@@ -33,15 +32,15 @@ export const Bars = <Key extends string>({ rows, measures, className, lead }: Pr
     style={{ '--measures': measures.length } as CSSProperties}
   >
     <thead className="max-lg:block">
-      <tr className="max-lg:grid max-lg:grid-cols-[repeat(var(--measures),minmax(0,1fr))] max-lg:gap-x-4">
+      <tr className="max-lg:block max-lg:pb-3">
         <td className="max-lg:hidden" />
         {measures.map(({ key, title, about }) => (
           <th
             key={key}
             scope="col"
-            className="pb-3 text-left align-top font-normal text-muted-foreground"
+            className="text-left align-top font-normal text-muted-foreground max-lg:block lg:pb-3"
           >
-            <span className="block font-semibold text-foreground">{title}</span> {about}
+            <span className="font-semibold text-foreground lg:block">{title}</span> {about}
           </th>
         ))}
       </tr>
@@ -51,7 +50,7 @@ export const Bars = <Key extends string>({ rows, measures, className, lead }: Pr
         <tr
           key={cost.name}
           className={cn(
-            'max-lg:grid max-lg:grid-cols-[repeat(var(--measures),minmax(0,1fr))] max-lg:gap-x-4 max-lg:pb-3',
+            'max-lg:block max-lg:py-2',
             i === 0 && 'font-semibold',
             i === 0 && lead && 'text-xl sm:text-2xl',
           )}
@@ -59,9 +58,9 @@ export const Bars = <Key extends string>({ rows, measures, className, lead }: Pr
           <th
             scope="row"
             className={cn(
-              'pr-8 text-left font-normal max-lg:col-span-full lg:w-px lg:whitespace-nowrap',
+              'pr-8 text-left font-normal max-lg:block lg:w-px lg:whitespace-nowrap',
               i === 0 && 'font-semibold',
-              i === 0 && lead ? 'py-3' : 'py-1',
+              i === 0 && lead ? 'lg:py-3' : 'py-1',
             )}
           >
             {cost.href ? (
@@ -72,21 +71,30 @@ export const Bars = <Key extends string>({ rows, measures, className, lead }: Pr
               cost.name
             )}
           </th>
-          {measures.map(({ key, unit }) => {
+          {measures.map(({ key, unit, title }) => {
             const share = cost[key] / Math.max(...rows.map((c) => c[key]));
             return (
-              <td key={key} className="lg:w-[calc(100%/var(--measures))] lg:not-last:pr-8">
-                <div className="flex items-center gap-3 pr-16">
+              <td
+                key={key}
+                className="max-lg:flex max-lg:items-center lg:w-[calc(100%/var(--measures))] lg:not-last:pr-8"
+              >
+                <span
+                  aria-hidden
+                  className="w-24 shrink-0 text-sm font-normal text-muted-foreground lg:hidden"
+                >
+                  {title}
+                </span>
+                <div className="flex grow items-center gap-3 pr-20">
                   <div
                     className={cn(
-                      'bar h-4 rounded-r-sm bg-muted-foreground',
+                      'bar h-2 rounded-r-sm bg-muted-foreground',
                       i === 0 && 'bg-heavy',
-                      i === 0 && lead && 'h-8',
+                      i === 0 && lead && 'h-4',
                     )}
                     // The cheaper, the sooner it is there.
                     style={{ width: `${share * 100}%`, animationDuration: `${share * 0.8}s` }}
                   />
-                  <span className="-mr-16 whitespace-nowrap">
+                  <span className="-mr-20 whitespace-nowrap">
                     {cost[key]}
                     {unit === '%' ? unit : ` ${unit}`}
                   </span>

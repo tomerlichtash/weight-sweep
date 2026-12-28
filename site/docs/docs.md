@@ -48,7 +48,7 @@ Each has its own way in. All of them take [the same options](#options), follow t
 
 ### React
 
-Version 18 or later, and Next.js with either router.
+Version 18 or later.
 
 ```jsx
 import { WeightSweep } from 'weight-sweep/react';
@@ -61,6 +61,25 @@ export const Title = ({ text }) => (
 ```
 
 `as` is the element to render, a `span` by default. Anything else you give it goes to that element.
+
+### Next.js
+
+The same component, with either router. It works as it is in a server component:
+
+```jsx
+// app/page.jsx
+import { WeightSweep } from 'weight-sweep/react';
+
+export default function Page() {
+  return (
+    <WeightSweep as="h1" wave="pass">
+      Hello
+    </WeightSweep>
+  );
+}
+```
+
+For a `wave`, a `lens` or an `onLens` of your own, start the file with `'use client'`: a function cannot go from a server component to the browser.
 
 ### Vue
 
@@ -439,3 +458,7 @@ The tag is in a page that a framework renders on a server and then hydrates. Use
 ### “This element is already swept”
 
 `sweep()` was called twice on it. Call `destroy()` on the first one, as in the cleanup of an effect.
+
+## Changelog
+
+<!-- changelog -->

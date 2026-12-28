@@ -9,7 +9,9 @@ import { cn } from '@/lib/utils';
 
 const FRAMEWORKS: Record<Framework, string> = {
   html: 'HTML',
+  js: 'JavaScript',
   react: 'React',
+  next: 'Next.js',
   vue: 'Vue',
   svelte: 'Svelte',
   angular: 'Angular',

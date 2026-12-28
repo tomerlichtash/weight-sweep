@@ -98,7 +98,7 @@
   & > * + * {
     @apply mt-4;
   }
-  :is(h2, h3) {
+  :is(h2, h3, h4) {
     @apply scroll-mt-6 font-semibold;
     & > a {
       @apply no-underline;
@@ -119,6 +119,9 @@
   }
   h3 {
     @apply mt-10 text-lg;
+  }
+  h4 {
+    @apply mt-8;
   }
   a {
     @apply underline underline-offset-4 hover:text-heavy;

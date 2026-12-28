@@ -7,16 +7,19 @@ import { Page } from '@/components/Page';
 
 const Menu = () => (
   <ul className="grid gap-1.5 text-sm">
-    {titles.map(({ id, text, depth }) => (
-      <li key={id} className={depth === 2 ? 'mt-3 font-semibold first:mt-0' : 'pl-3'}>
-        <a
-          href={`#${id}`}
-          className={depth === 2 ? 'hover:text-heavy' : 'text-muted-foreground hover:text-heavy'}
-        >
-          {text}
-        </a>
-      </li>
-    ))}
+    {/* Not the versions in the changelog: they only grow. */}
+    {titles
+      .filter(({ depth }) => depth < 4)
+      .map(({ id, text, depth }) => (
+        <li key={id} className={depth === 2 ? 'mt-3 font-semibold first:mt-0' : 'pl-3'}>
+          <a
+            href={`#${id}`}
+            className={depth === 2 ? 'hover:text-heavy' : 'text-muted-foreground hover:text-heavy'}
+          >
+            {text}
+          </a>
+        </li>
+      ))}
   </ul>
 );
 
