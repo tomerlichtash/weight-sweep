@@ -7,6 +7,7 @@ test-results/
 bench/rivals/.sources/
 
 .angular
+.astro
 .next
 next-env.d.ts
 # `next dev` writes these again

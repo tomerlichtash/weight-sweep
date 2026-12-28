@@ -110,7 +110,29 @@ import { vSweep } from 'weight-sweep/vue';
 <h1 [weightSweep]="{ wave: 'pass' }">{{ text }}</h1>
 ```
 
-**Anything else**: the tag, or `sweep(el)` once the element is on the page and `destroy()` before it goes. Don't use the tag in a page a framework renders on a server: it splits its text before the framework takes the page over, and the framework finds it changed.
+**Astro**: the tag, also in a page built or rendered on a server. Nothing takes an `.astro` file over in the browser, so nothing finds it changed.
+
+```astro
+---
+const { text } = Astro.props;
+---
+
+<h1><weight-sweep wave="pass">{text}</weight-sweep></h1>
+
+<script>
+  import 'weight-sweep/element';
+</script>
+
+<style>
+  h1 :global(.sweep-letter) {
+    color: color-mix(in oklab, tomato calc(var(--sweep-u) * 100%), currentColor);
+  }
+</style>
+```
+
+The letters are made in the browser, so a scoped style reaches them only through `:global()`. With `<ClientRouter />` the tag starts and stops by itself; [`sweep(el)` needs a call on every page](https://lab.tomerlichtash.com/weight-sweep/docs/#astro). Inside a React, Vue or Svelte island, use that framework's own.
+
+**Anything else**: the tag, or `sweep(el)` once the element is on the page and `destroy()` before it goes. Don't use the tag in a page a framework renders on a server and then hydrates: it splits its text before the framework takes the page over, and the framework finds it changed.
 
 There is a working app for each in [`examples/`](examples).
 
@@ -225,6 +247,6 @@ The other ways to sweep a weight through text letter by letter: libraries, each 
 
 ## Development
 
-`pnpm demo:vanilla` runs an example; so do `demo:react`, `demo:next`, `demo:vue`, `demo:svelte` and `demo:angular`. React, Vue and Svelte are rendered in the browser at `/` and on the server at `/ssr`; Next.js has `/app` and `/pages`, each with a `/client`; Angular comes from the server.
+`pnpm demo:vanilla` runs an example; so do `demo:react`, `demo:next`, `demo:vue`, `demo:svelte`, `demo:angular` and `demo:astro`. React, Vue and Svelte are rendered in the browser at `/` and on the server at `/ssr`; Next.js has `/app` and `/pages`, each with a `/client`; Angular and Astro come from the server.
 
 `pnpm check` runs types, lint, unit tests, formatting and the build; `pnpm test:e2e` runs the browser tests, and `pnpm test:examples` one spec on every example, in Chrome, Safari's engine and Firefox.

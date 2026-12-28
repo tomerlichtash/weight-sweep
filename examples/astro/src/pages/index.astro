@@ -1,0 +1,57 @@
+---
+import Page from '../layouts/Page.astro';
+
+const name = 'Ada';
+---
+
+<Page>
+  <h1>
+    <weight-sweep id="default">The weight moves, <a href="#">the line</a> stays</weight-sweep>
+  </h1>
+  <h2><weight-sweep id="pass" wave="pass">There and back again</weight-sweep></h2>
+  <h2><weight-sweep id="aura" lens="aura">A ring around the pointer</weight-sweep></h2>
+  <h2><weight-sweep id="own">A wave and a lens of your own</weight-sweep></h2>
+  <label>Name <input id="name" value={name} /></label>
+  <button id="toggle">Toggle</button>
+  <div id="slot">
+    <h2><weight-sweep id="live">Hello <span>{name}</span>!</weight-sweep></h2>
+  </div>
+  <h2 id="called">Swept by a call, not by the tag</h2>
+  <h2 class="tint"><weight-sweep id="tint">Color can follow the weight</weight-sweep></h2>
+  <p><a href="/other">Another page</a></p>
+</Page>
+
+<script>
+  import { sweep, type Lens, type Wave } from 'weight-sweep';
+
+  // Your own motion and pointer shape: how far a letter is from rest (0) to peak (1).
+  const wave: Wave = ({ index }, ms) => 0.5 + 0.5 * Math.sin(ms / 400 - index / 3);
+  const lens: Lens = (distance, reach) => (distance < reach / 2 ? 1 : 0);
+
+  // After every visit, the first one too: with <ClientRouter /> a script runs only once.
+  document.addEventListener('astro:page-load', () => {
+    const $ = (id: string) => document.getElementById(id)!;
+    const called = $('called');
+    if (!called) return;
+    Object.assign($('own'), { wave, lens });
+    const { destroy } = sweep(called);
+    document.addEventListener('astro:before-swap', destroy, { once: true });
+
+    const live = $('live');
+    const heading = live.parentElement!;
+    $('name').addEventListener('input', (e) => {
+      live.textContent = `Hello ${(e.target as HTMLInputElement).value}!`;
+    });
+    $('toggle').addEventListener('click', () => {
+      if (heading.isConnected) heading.remove();
+      else $('slot').append(heading);
+    });
+  });
+</script>
+
+<style>
+  /* The letters are made in the browser, where Astro's scope does not reach. */
+  .tint :global(.sweep-letter) {
+    color: color-mix(in oklab, #e0522d calc(var(--sweep-u) * 100%), currentColor);
+  }
+</style>

@@ -1,5 +1,5 @@
 declare module 'virtual:snippets' {
-  type Framework = 'html' | 'react' | 'vue' | 'svelte' | 'angular';
+  type Framework = 'html' | 'react' | 'vue' | 'svelte' | 'angular' | 'astro';
   type Name =
     | 'shuffled'
     | 'pass'

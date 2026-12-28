@@ -5,6 +5,7 @@ test-results
 CHANGELOG.md
 .release-please-manifest.json
 .angular
+.astro
 bench/rivals/.sources
 .next
 next-env.d.ts

@@ -23,10 +23,11 @@ export const llms = async (site, description) => {
 
 > ${description}
 
-Use it to make a heading or a short text move by its font weight, on its own or under the pointer. No dependencies. A custom element, a function, and pieces for React, Vue and Svelte; Angular has a directive to copy.
+Use it to make a heading or a short text move by its font weight, on its own or under the pointer. No dependencies. A custom element, a function, and pieces for React, Vue and Svelte; Angular has a directive to copy, and Astro uses the custom element.
 
 - The text needs a variable font with a weight axis, declared with its range.
 - In React, Vue and Svelte use \`weight-sweep/react\`, \`weight-sweep/vue\` and \`weight-sweep/svelte\`, not the tag, when the page is rendered on a server.
+- In an \`.astro\` file use the tag; style its letters through \`:global(.sweep-letter)\`.
 - Nothing to import for styles, and nothing to call when the text changes.
 - Put no transition on \`font-weight\`.
 - Give the page a pause button: \`paused\` is an option everywhere.

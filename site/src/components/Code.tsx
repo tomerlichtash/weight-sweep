@@ -13,6 +13,7 @@ const FRAMEWORKS: Record<Framework, string> = {
   vue: 'Vue',
   svelte: 'Svelte',
   angular: 'Angular',
+  astro: 'Astro',
 };
 
 type Props = {
@@ -34,7 +35,7 @@ export const Code = ({ name, weights, framework, onFramework }: Props) => {
             Code
           </CollapsibleTrigger>
           {open && (
-            <TabsList>
+            <TabsList className="max-w-full justify-start overflow-x-auto">
               {Object.entries(FRAMEWORKS).map(([value, label]) => (
                 <TabsTrigger key={value} value={value} className="max-sm:px-1">
                   {label}

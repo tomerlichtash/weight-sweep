@@ -9,7 +9,7 @@ import { snippets, SYMBOLS, TEXT, WEIGHTS } from './snippets.js';
 // Where it will be: a shared link's picture needs the whole address.
 const SITE = 'https://lab.tomerlichtash.com/weight-sweep/';
 const DESCRIPTION =
-  'Animate a variable font’s weight, letter by letter, with no layout shift: every letter keeps its place. A web component for React, Vue, Svelte, Angular and plain HTML.';
+  'Animate a variable font’s weight, letter by letter, with no layout shift: every letter keeps its place. A web component for React, Vue, Svelte, Angular, Astro and plain HTML.';
 
 const path = (url) => fileURLToPath(new URL(url, import.meta.url));
 
