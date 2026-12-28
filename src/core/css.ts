@@ -23,8 +23,9 @@ const css = `
 .sweep-letter {
   font-weight: var(--sweep-w);
 }
-/* How far a letter is from rest, 0, to the peak, 1. */
-.sweep-letter {
+/* How far a letter is from rest, 0, to the peak, 1. Only when asked for: the browser works it out
+   for every letter that moves, whether or not anything uses it. */
+[data-sweep-progress] .sweep-letter {
   --sweep-u: calc((var(--sweep-w) - var(--sweep-rest)) / var(--sweep-span));
 }
 /* A press is the lens on a touch screen: no selection or callout may take it over. */

@@ -227,6 +227,38 @@ it('the tag sweeps symbols when the attribute is there', async () => {
   el.remove();
 });
 
+it('progress marks the element while it is on, and leaves nothing behind', async () => {
+  const host = box();
+  const el = document.createElement(tag);
+  el.textContent = 'text';
+  host.append(el);
+  const seen = () => [
+    el.progress,
+    el.hasAttribute('data-sweep-progress'),
+    el.style.getPropertyValue('--sweep-span'),
+  ];
+  expect(seen()).toEqual([false, false, '']);
+  el.toggleAttribute('progress', true);
+  await Promise.resolve();
+  expect(seen()).toEqual([true, true, '700']);
+  el.removeAttribute('progress');
+  await Promise.resolve();
+  expect(seen()).toEqual([false, false, '']);
+  el.progress = true;
+  await Promise.resolve();
+  el.remove();
+  expect(host.innerHTML + el.outerHTML).toBe(`<${tag}>text</${tag}>`);
+});
+
+it('React: progress is an option, not an attribute of the element', async () => {
+  const host = box();
+  const root = createRoot(host);
+  await act(async () => root.render(createElement(WeightSweep, { progress: true }, 'text')));
+  expect(host.querySelector('[data-sweep-progress]')).not.toBeNull();
+  expect(host.querySelector('[progress]')).toBeNull();
+  await act(async () => root.unmount());
+});
+
 it('React: symbols is an option, not an attribute of the element', async () => {
   const host = box();
   const root = createRoot(host);

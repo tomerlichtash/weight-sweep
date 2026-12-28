@@ -111,7 +111,7 @@ Use the tag. It is safe here in a page built or rendered on a server too: nothin
 const { text } = Astro.props;
 ---
 
-<h1><weight-sweep wave="pass">{text}</weight-sweep></h1>
+<h1><weight-sweep wave="pass" progress>{text}</weight-sweep></h1>
 
 <script>
   import 'weight-sweep/element';
@@ -151,16 +151,17 @@ The text may. Elements inside may not come and go: the framework would look for 
 
 ## Options
 
-| Option    | Values                                                           | Default                                 |
-| --------- | ---------------------------------------------------------------- | --------------------------------------- |
-| `wave`    | `shuffled`, `pass`, `ripple`, `swell`, `breathe`, or a function  | `shuffled`                              |
-| `lens`    | `peak`, `aura`, `false`, or a function                           | `peak` for a mouse, `aura` for a finger |
-| `touch`   | `hold`, `instant` or `false`                                     | `hold`                                  |
-| `weights` | At rest and at the peak                                          | `100 800`                               |
-| `symbols` | Sweep punctuation and symbols too                                | `false`                                 |
-| `paused`  | The wave does not run                                            | `false`                                 |
-| `grain`   | The step weights are rounded to. Not on the tag                  | `10`                                    |
-| `onLens`  | Called with `{ pointerType }` as the lens starts. Not on the tag |                                         |
+| Option     | Values                                                           | Default                                 |
+| ---------- | ---------------------------------------------------------------- | --------------------------------------- |
+| `wave`     | `shuffled`, `pass`, `ripple`, `swell`, `breathe`, or a function  | `shuffled`                              |
+| `lens`     | `peak`, `aura`, `false`, or a function                           | `peak` for a mouse, `aura` for a finger |
+| `touch`    | `hold`, `instant` or `false`                                     | `hold`                                  |
+| `weights`  | At rest and at the peak                                          | `100 800`                               |
+| `symbols`  | Sweep punctuation and symbols too                                | `false`                                 |
+| `progress` | Give each letter `--sweep-u`, for CSS                            | `false`                                 |
+| `paused`   | The wave does not run                                            | `false`                                 |
+| `grain`    | The step weights are rounded to. Not on the tag                  | `10`                                    |
+| `onLens`   | Called with `{ pointerType }` as the lens starts. Not on the tag |                                         |
 
 On the tag they are attributes, or properties of the same name. A property wins over its attribute.
 
@@ -215,6 +216,12 @@ Only letters and digits move by default, and the rest stays at the rest weight. 
 | `symbols` | <weight-sweep class="sample" wave="swell" symbols>Rock + roll: 100%!</weight-sweep> |
 
 On the tag the attribute alone turns it on; in code it is `symbols: true`.
+
+### progress
+
+Gives each letter `--sweep-u`, how far it is from rest, 0, to the peak, 1. See [styling](#styling). It is off by default because the browser works it out for every letter that moves, used or not.
+
+On the tag the attribute alone turns it on; in code it is `progress: true`.
 
 ### paused
 
@@ -290,7 +297,11 @@ An element can be swept once at a time: call `destroy()` before you sweep it aga
 
 ## Styling
 
-Each letter is a `.sweep-letter`, and `--sweep-u` says how far it is from rest, 0, to the peak, 1, for color or anything else that should follow it:
+Each letter is a `.sweep-letter`. With the `progress` option, `--sweep-u` says how far it is from rest, 0, to the peak, 1, for color or anything else that should follow it:
+
+```html
+<weight-sweep progress>Hello</weight-sweep>
+```
 
 ```css
 .sweep-letter {
@@ -298,7 +309,7 @@ Each letter is a `.sweep-letter`, and `--sweep-u` says how far it is from rest, 
 }
 ```
 
-`--sweep-w` is the letter's weight. If the two `weights` are the same, `--sweep-u` stays 0.
+`--sweep-w` is the letter's weight, with or without `progress`. If the two `weights` are the same, `--sweep-u` stays 0.
 
 The element has `data-sweep`, which says what it is doing: `wave`, `lens` or `still`.
 

@@ -37,6 +37,7 @@ try {
       lines.map(
         (p, line) =>
           sweep(p, {
+            progress: true,
             wave: ({ index }) =>
               Math.max(0, Math.cos((index - 1.5 - line * 4) / 2.1)) ** 1.5 *
               (Math.abs(index - 1.5 - line * 4) < 3.3),

@@ -25,6 +25,10 @@ export type SweepOptions = {
   grain?: number;
   /** Sweeps punctuation and symbols too, not only letters and digits. Default false. */
   symbols?: boolean;
+  /** Gives each letter `--sweep-u`, how far it is from rest, 0, to the peak, 1, for color or
+   *  anything else in CSS that should follow it. Default false: it costs a little on every letter
+   *  that moves. */
+  progress?: boolean;
   /** Starts with the wave stopped, until `play()`. The lens works. Every framework's piece and the
    *  tag can change it as the text runs, for a button that stops the motion. Default false. */
   paused?: boolean;
@@ -113,6 +117,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
     weights: [rest, peak] = [100, 800],
     grain = 10,
     symbols = false,
+    progress = false,
     paused = false,
     wave: motion = 'shuffled',
     lens = true,
@@ -400,8 +405,12 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
     build();
   };
 
-  // What a letter's --sweep-u is made of; the span is never 0, to divide by.
-  const vars = { '--sweep-w': rest, '--sweep-rest': rest, '--sweep-span': peak - rest || 1 };
+  const vars = {
+    '--sweep-w': rest,
+    // What a letter's --sweep-u is made of; the span is never 0, to divide by.
+    ...(progress && { '--sweep-rest': rest, '--sweep-span': peak - rest || 1 }),
+  };
+  root.toggleAttribute('data-sweep-progress', progress);
   for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, String(value));
   sync();
   build();
@@ -436,6 +445,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
       delete root.dataset.sweepTouch;
       delete root.dataset.sweepReady;
       root.removeAttribute('data-sweep-exact');
+      root.removeAttribute('data-sweep-progress');
       mounted.delete(root);
     },
   };
