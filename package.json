@@ -22,6 +22,7 @@
     "type": "git",
     "url": "git+https://github.com/tomerlichtash/weight-sweep.git"
   },
+  "homepage": "https://lab.tomerlichtash.com/weight-sweep/",
   "type": "module",
   "sideEffects": [
     "*.css",

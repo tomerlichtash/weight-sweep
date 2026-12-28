@@ -6,7 +6,8 @@ A framework-agnostic npm package: sweeps a variable font's weight through text w
 
 - Never commit on `main` (`.githooks/pre-commit` refuses). Feature branches `feat/…`, `fix/…`, `chore/…`, PRs squash-merged.
 - Conventional Commits, enforced by `.githooks/commit-msg` and on the PR title in CI.
-- Releases: release-please; merge the open `chore(main): release …` PR.
+- Releases: release-please; merge the open `chore(main): release …` PR. That publishes to npm too, from `release-please.yml`: npm trusts that file name.
+- A push to `main` deploys `site/` to GitHub Pages (`pages.yml`).
 
 ## Structure
 
