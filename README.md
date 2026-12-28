@@ -4,6 +4,8 @@
 
 Animates a variable font's weight, letter by letter, with no layout shift: every letter keeps its place and no line re-wraps. Point at the text and the weight follows the pointer. No dependencies, any framework.
 
+[npm](https://www.npmjs.com/package/weight-sweep) · [Demo](https://lab.tomerlichtash.com/weight-sweep/) · [Documentation](https://lab.tomerlichtash.com/weight-sweep/docs/)
+
 ```sh
 npm install weight-sweep
 ```
