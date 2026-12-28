@@ -1,6 +1,6 @@
 {
   "name": "weight-sweep",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Animate a variable font's weight, letter by letter, with no layout shift. No dependencies, any framework.",
   "keywords": [
     "variable-font",
