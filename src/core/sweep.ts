@@ -12,7 +12,7 @@ import {
   type Letter,
   type Wave,
 } from './motion.js';
-import { loadFonts, spacings, split } from './text.js';
+import { loadFonts, rounds, spacings, split } from './text.js';
 
 export { ease, shuffled } from './motion.js';
 export type { Lens, Letter, ShuffledOptions, Wave } from './motion.js';
@@ -335,13 +335,11 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
     if (!pinned) {
       // The text changed a moment ago: its letters are about to be replaced.
       if (watch.takeRecords().length) return refresh();
-      const table = spacings(
-        root,
-        cells.map((c) => c.el),
-        steps,
-        pin,
-      );
-      // The probe's coming and going.
+      const letters = cells.map((c) => c.el);
+      // Before the widths are measured: it changes them.
+      root.toggleAttribute('data-sweep-exact', rounds(root, letters, [rest, peak]));
+      const table = spacings(root, letters, steps, pin);
+      // The probes' coming and going.
       watch.takeRecords();
       for (const c of cells) {
         c.spacing = table.get(c.el);
@@ -432,6 +430,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
       if (!root.getAttribute('style')) root.removeAttribute('style');
       delete root.dataset.sweep;
       delete root.dataset.sweepTouch;
+      root.removeAttribute('data-sweep-exact');
       mounted.delete(root);
     },
   };

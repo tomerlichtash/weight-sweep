@@ -5,8 +5,9 @@ const css = `
      would move them when one of them changes weight. */
   font-kerning: none;
   font-variant-ligatures: none;
-  /* Chrome on Linux rounds letters to whole pixels otherwise, and no spacing in em can hold
-     them. */
+}
+/* Only where letters are rounded to whole pixels: elsewhere it does nothing but thin them. */
+[data-sweep-exact] {
   text-rendering: geometricPrecision;
 }
 .sweep-word,

@@ -428,3 +428,45 @@ test('a lens of your own', async ({ page }) => {
   await expect.poll(() => weight(page, 5)).toBe(450);
   expect(await weight(page, 12)).toBe(100);
 });
+
+test('at rest a text looks as it would without the sweep', async ({ page }) => {
+  await mount(page, '<p id="t" style="font-size:40px">Every letter keeps</p>', '{ paused: true }');
+  const text = page.locator('#t');
+  // Where letters are rounded to whole pixels, holding them takes other ones.
+  const rounded = await text.evaluate((el) => {
+    const probe = Object.assign(document.createElement('span'), { textContent: 'e' });
+    probe.style.cssText = 'position: absolute; font-size: 37px';
+    const widths = [100, 300, 550, 800].map((w) => {
+      probe.style.fontWeight = String(w);
+      el.after(probe);
+      return probe.getBoundingClientRect().width;
+    });
+    probe.remove();
+    return widths.every((w) => w === Math.round(w));
+  });
+  expect(await text.evaluate((el) => el.hasAttribute('data-sweep-exact'))).toBe(rounded);
+  if (rounded) return;
+  const swept = await text.screenshot();
+  // The same letters with the same spacing, and nothing of ours on the root.
+  await text.evaluate((el) => {
+    const plain = el.cloneNode(true) as HTMLElement;
+    for (const { name } of [...plain.attributes])
+      if (name.startsWith('data-')) plain.removeAttribute(name);
+    Object.assign(plain.style, { fontKerning: 'none', fontVariantLigatures: 'none' });
+    el.replaceWith(plain);
+  });
+  expect(swept.equals(await text.screenshot())).toBe(true);
+});
+
+test('rounding is seen through a small scale, and in a single letter', async ({ page }) => {
+  const exact = () => page.locator('#t').evaluate((el) => el.hasAttribute('data-sweep-exact'));
+  await mount(page, '<p id="t" style="font-size:40px">Every letter</p>');
+  const plain = await exact();
+  await mount(
+    page,
+    '<div style="transform:scale(.05)"><p id="t" style="font-size:40px">Every letter</p></div>',
+  );
+  expect(await exact()).toBe(plain);
+  await mount(page, '<p id="t" style="font-size:40px">g</p>');
+  expect(await exact()).toBe(plain);
+});

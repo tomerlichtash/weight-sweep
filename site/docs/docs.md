@@ -348,6 +348,7 @@ When the system asks for less motion, the wave never starts. The lens still foll
 - **Text without spaces**, such as Chinese, Japanese, Thai or a long URL, stays on one line.
 - **`text-transform: capitalize`**: the widths come out wrong. Write the capitals in the text.
 - **Kerning and ligatures** are off inside a swept text.
+- **Chrome on Linux**: call `refresh()` if the window moves to a screen of another pixel density.
 - **Fonts with an optical size axis**: call `refresh()` if the font size changes.
 
 ## Something is wrong
