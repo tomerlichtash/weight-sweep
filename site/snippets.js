@@ -17,6 +17,7 @@ const examples = {
   aura: { option: ['lens', 'aura'] },
   touch: { option: ['touch', 'instant'] },
   color: {
+    option: ['progress', true],
     css: `.sweep-letter {
   color: color-mix(in oklab, royalblue calc(var(--sweep-u) * 100%), currentColor);
 }`,

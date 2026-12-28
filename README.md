@@ -45,6 +45,7 @@ sweep(el, { wave: 'pass', lens: 'aura', touch: 'instant', weights: [200, 700] })
 - `touch`: `hold`, the default: a finger held 150ms takes the lens. `instant`: at once, and the page does not scroll from the text. Or `false`.
 - `weights`: at rest and at the peak. Default 100 and 800.
 - `symbols`: sweep punctuation and symbols too, not only letters and digits. Off by default.
+- `progress`: give each letter `--sweep-u`, for [color or anything else that should follow it](#styling). Off by default.
 - `paused`: the wave does not run. For a pause button, which motion that starts by itself needs ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)). Changing it does not start the sweep over.
 
 ## Your own motion
@@ -117,7 +118,7 @@ import { vSweep } from 'weight-sweep/vue';
 const { text } = Astro.props;
 ---
 
-<h1><weight-sweep wave="pass">{text}</weight-sweep></h1>
+<h1><weight-sweep wave="pass" progress>{text}</weight-sweep></h1>
 
 <script>
   import 'weight-sweep/element';
@@ -151,7 +152,11 @@ Two more options, everywhere but on the tag: `grain`, the step weights are round
 
 ### Styling
 
-`--sweep-u` says how far each letter is from rest, 0, to the peak, 1, for color or anything else that should follow it. `--sweep-w` is its weight.
+With `progress`, `--sweep-u` says how far each letter is from rest, 0, to the peak, 1, for color or anything else that should follow it. `--sweep-w`, its weight, is always there.
+
+```html
+<weight-sweep progress>Hello</weight-sweep>
+```
 
 ```css
 .sweep-letter {

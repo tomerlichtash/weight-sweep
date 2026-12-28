@@ -98,8 +98,13 @@ const FEATURES: { Icon: LucideIcon; title: string; about: string; examples: Show
       {
         name: 'color',
         title: 'Color by weight',
-        about: 'Each letter says how far it is from rest to peak in --sweep-u, for CSS to use.',
-        show: () => <weight-sweep className="tint">{TEXT}</weight-sweep>,
+        about:
+          'With progress on, each letter says how far it is from rest to peak in --sweep-u, for CSS to use.',
+        show: () => (
+          <weight-sweep className="tint" progress>
+            {TEXT}
+          </weight-sweep>
+        ),
       },
       {
         name: 'weights',
@@ -136,7 +141,7 @@ export const App = () => {
     <Page home="./">
       <header className="pb-[clamp(3rem,6vw,5rem)] text-center">
         <h1 className="tint mt-[clamp(2rem,7vw,5rem)] text-[clamp(1.75rem,10.5vw,8rem)] leading-[1.15]">
-          <weight-sweep>{'<weight-sweep>'}</weight-sweep>
+          <weight-sweep progress>{'<weight-sweep>'}</weight-sweep>
         </h1>
         <p className="mt-6 text-[clamp(1.375rem,3vw,2rem)] leading-tight font-semibold text-balance">
           The weight moves. The text doesn’t.

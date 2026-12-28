@@ -1,9 +1,11 @@
 import { sweep, type Sweep, type SweepOptions } from './core/sweep.js';
 
+const FLAGS = ['symbols', 'progress', 'paused'];
+
 /** An attribute as the option it stands for: `"100 800"`, `"false"`, `"pass"`. Empty or `"true"`
- *  is the default, but for `symbols` and `paused`, which are there or not. */
+ *  is the default, but for the ones in `FLAGS`, which are there or not. */
 export const parse = (name: string, text: string | null) => {
-  if (name === 'symbols' || name === 'paused') return text !== null && text !== 'false';
+  if (FLAGS.includes(name)) return text !== null && text !== 'false';
   if (!text || text === 'true') return undefined;
   if (text === 'false') return false;
   return name === 'weights'

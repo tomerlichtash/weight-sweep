@@ -30,7 +30,7 @@ const Docs = () => (
           aria-label="weight-sweep, home"
           className="tint mr-auto text-2xl leading-[2.75rem]"
         >
-          <weight-sweep>{'<weight-sweep>'}</weight-sweep>
+          <weight-sweep progress>{'<weight-sweep>'}</weight-sweep>
         </a>
         <Links label="max-sm:sr-only" />
       </nav>

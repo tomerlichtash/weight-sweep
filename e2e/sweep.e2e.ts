@@ -467,7 +467,7 @@ for (const [name, weights, half] of [
     await mount(
       page,
       '<p id="t">Some text</p>',
-      `{ lens: false, weights: [${weights}], wave: () => window.u ?? 0 }`,
+      `{ lens: false, progress: true, weights: [${weights}], wave: () => window.u ?? 0 }`,
     );
     // Through a color, as it is used: 0 is black and 1 is white.
     await page.addStyleTag({
