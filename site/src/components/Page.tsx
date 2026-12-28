@@ -34,6 +34,9 @@ export const Page = ({ home, top, children }: Props) => {
         <a className={link} href={`${home}docs/`}>
           Documentation
         </a>
+        <a className={link} href={`${home}docs/#changelog`}>
+          Changelog
+        </a>
         <a className={link} href={`${REPO}/tree/main/examples`}>
           Framework examples
         </a>

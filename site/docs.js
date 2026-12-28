@@ -5,6 +5,22 @@ import { slug } from './src/lib/slug.ts';
 
 export const FILE = new URL('./docs/docs.md', import.meta.url);
 
+/** CHANGELOG.md, which release-please writes, as a part of the documentation. */
+const changelog = async () =>
+  (await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8'))
+    .replace(/^# .+\n/, '')
+    .replace(/^### (.+)$/gm, '**$1**')
+    .replace(/^## \[?([^\]\s]+)\]?(?:\(\S+\))? \((.+)\)$/gm, '#### $1\n\n$2')
+    // A change links to its pull request; its commit is one click further.
+    .replace(/ \(\[[0-9a-f]{7,}\]\(\S+\)\)/g, '')
+    .trim();
+
+/** The documentation, as Markdown. */
+export const read = async () => {
+  const log = await changelog();
+  return (await readFile(FILE, 'utf8')).replace('<!-- changelog -->', () => log);
+};
+
 export const docs = async (highlight) => {
   const titles = [];
   const marked = new Marked({
@@ -33,7 +49,7 @@ export const docs = async (highlight) => {
       },
     },
   });
-  const html = await marked.parse(await readFile(FILE, 'utf8'));
+  const html = await marked.parse(await read());
   const known = new Set(titles.map((t) => t.id));
   for (const [, id] of html.matchAll(/href="#([^"]+)"/g))
     if (!known.has(id)) throw new Error(`docs.md: no title at #${id}`);

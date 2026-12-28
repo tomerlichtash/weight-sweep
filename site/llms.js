@@ -1,11 +1,11 @@
 // What the pages say, for a reader without a browser: `llms.txt`, a short guide to the package, and
 // the documentation as Markdown. Made as the pages are built, from docs/docs.md.
 import { readFile } from 'node:fs/promises';
-import { FILE } from './docs.js';
+import { read } from './docs.js';
 import { slug } from './src/lib/slug.ts';
 
 export const llms = async (site, description) => {
-  const source = await readFile(FILE, 'utf8');
+  const source = await read();
   const files = [...source.matchAll(/^```(\S+) file=(\S+)\n/gm)];
   let docs = source;
   for (const [fence, lang, file] of files) {

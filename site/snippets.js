@@ -74,6 +74,15 @@ ${lines(declared(own), '  ')}
 </script>`;
     },
   },
+  js: {
+    lang: 'js',
+    code: (example) => {
+      const options = object(example);
+      return `import { sweep } from 'weight-sweep';
+
+${example.own ? `${declared(example.own)}\n` : ''}sweep(document.querySelector('h2')${options && `, ${options}`});`;
+    },
+  },
   react: {
     lang: 'jsx',
     code: ({ option, own }) => {
@@ -83,6 +92,19 @@ ${lines(declared(own), '  ')}
 ${own ? `${declared(own)}\n` : ''}export const Title = () => (
   ${inside(`<WeightSweep as="h2"${props}>`, '</WeightSweep>', '  ')}
 );`;
+    },
+  },
+  next: {
+    lang: 'jsx',
+    code: (example) => {
+      // A page is rendered on the server, and a function cannot be sent from there to the browser.
+      const client = example.own ? "'use client';\n\n" : '';
+      const [before, text] = frameworks.react.code(example).split('export const Title = () => (');
+      return `// app/page.jsx
+${client}${before}export default function Page() {
+  return (${lines(text.replace(/\n\);$/, ''), '  ')}
+  );
+}`;
     },
   },
   vue: {
