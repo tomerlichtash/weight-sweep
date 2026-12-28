@@ -102,11 +102,48 @@ Then add it to the component's `imports`:
 <h1 [weightSweep]="{ wave: 'pass' }">{{ text }}</h1>
 ```
 
+### Astro
+
+Use the tag. It is safe here in a page built or rendered on a server too: nothing takes an `.astro` file over in the browser, so nothing finds it changed.
+
+```astro
+---
+const { text } = Astro.props;
+---
+
+<h1><weight-sweep wave="pass">{text}</weight-sweep></h1>
+
+<script>
+  import 'weight-sweep/element';
+</script>
+
+<style>
+  h1 :global(.sweep-letter) {
+    color: color-mix(in oklab, tomato calc(var(--sweep-u) * 100%), currentColor);
+  }
+</style>
+```
+
+The letters are made in the browser, without the attribute that Astro scopes styles by. `:global()` lets a style reach them.
+
+With `<ClientRouter />` the tag starts and stops by itself as pages change. A script runs only once there, so `sweep()` needs a call on every page, and a `destroy()` before the page goes:
+
+```js
+document.addEventListener('astro:page-load', () => {
+  const title = document.querySelector('h1');
+  if (!title) return;
+  const { destroy } = sweep(title);
+  document.addEventListener('astro:before-swap', destroy, { once: true });
+});
+```
+
+Inside a React, Vue or Svelte island, use that framework's own.
+
 ### Anything else
 
 Use the tag, or call `sweep(el)` once the element is on the page and `destroy()` before it goes.
 
-Don't use the tag in a page that a framework renders on a server. It splits its text before the framework takes the page over, and the framework finds it changed.
+Don't use the tag in a page that a framework renders on a server and then hydrates. It splits its text before the framework takes the page over, and the framework finds it changed.
 
 ### What may change inside
 
@@ -397,7 +434,7 @@ Every letter keeps one width, at any weight. Bring the two weights closer togeth
 
 ### A framework reports a hydration mismatch
 
-The tag is in a page rendered on a server. Use [that framework's piece](#frameworks) instead.
+The tag is in a page that a framework renders on a server and then hydrates. Use [that framework's piece](#frameworks) instead.
 
 ### “This element is already swept”
 

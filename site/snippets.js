@@ -126,6 +126,10 @@ import { WeightSweep } from './weight-sweep';
 export class Title {${own ? `\n  ${own}: ${types[own]} = ${functions[own]};\n` : ''}}`;
     },
   },
+  astro: {
+    lang: 'astro',
+    code: (example) => frameworks.html.code(example).replace(' type="module"', ''),
+  },
 };
 
 /** `{ [example]: { [framework]: html } }`. */
@@ -133,10 +137,13 @@ export const snippets = async (highlight) => {
   const all = {};
   for (const [name, example] of Object.entries(examples)) {
     const css = example.css ? await highlight(example.css, 'css') : '';
+    // Astro scopes its styles, and the letters are made in the browser.
+    const scoped = `<style>\n${lines(example.css?.replace('.sweep-letter', ':global($&)') ?? '', '  ')}\n</style>`;
     all[name] = {};
     for (const [framework, { lang, code }] of Object.entries(frameworks))
       all[name][framework] =
-        (await highlight(code(example).replace(TEXT, example.text ?? TEXT), lang)) + css;
+        (await highlight(code(example).replace(TEXT, example.text ?? TEXT), lang)) +
+        (css && framework === 'astro' ? await highlight(scoped, 'astro') : css);
   }
   return all;
 };

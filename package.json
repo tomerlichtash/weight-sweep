@@ -15,7 +15,8 @@
     "web-component",
     "react",
     "vue",
-    "svelte"
+    "svelte",
+    "astro"
   ],
   "license": "MIT",
   "repository": {
@@ -73,6 +74,7 @@
     "demo:vue": "pnpm build && pnpm --dir examples/vue dev",
     "demo:svelte": "pnpm build && pnpm --dir examples/svelte dev",
     "demo:angular": "pnpm build && pnpm --dir examples/angular dev",
+    "demo:astro": "pnpm build && pnpm --dir examples/astro dev",
     "format": "prettier --write .",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm format:check && pnpm build",
     "prepublishOnly": "pnpm check && pnpm test:e2e",

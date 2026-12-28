@@ -11,6 +11,7 @@ export default defineConfig([
       'test-results/',
       '**/.next/',
       '**/.angular/',
+      '**/.astro/',
       'bench/rivals/.sources/',
     ],
   },

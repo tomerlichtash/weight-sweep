@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// One spec, run on every target in every browser. `ssr`: the server sends the text.
+// One spec, run on every target in every browser. `ssr`: the server sends the text. `router`: it changes pages without a load.
 const targets = [
   { name: 'vanilla', port: 5101, ssr: true },
   { name: 'react', port: 5102, ssr: false },
@@ -15,6 +15,7 @@ const targets = [
   { name: 'svelte-ssr', port: 5104, path: '/ssr', ssr: true },
   { name: 'angular', port: 5105, ssr: false },
   { name: 'angular-ssr', port: 5106, ssr: true },
+  { name: 'astro', port: 5108, ssr: true, router: true },
 ];
 const browsers = { chrome: 'Desktop Chrome', safari: 'Desktop Safari', firefox: 'Desktop Firefox' };
 
@@ -32,9 +33,10 @@ export default defineConfig<{ ssr: boolean }>({
   forbidOnly: !!process.env.CI,
   // That a text moves is tested, not how soon: a page starts late on a busy machine.
   expect: { timeout: 15_000 },
-  projects: targets.flatMap(({ name, port, path = '/', ssr }) =>
+  projects: targets.flatMap(({ name, port, path = '/', ssr, router }) =>
     Object.entries(browsers).map(([browser, device]) => ({
       name: `${name}:${browser}`,
+      grepInvert: router ? undefined : /@router/,
       use: { ...devices[device], baseURL: `http://localhost:${port}${path}`, ssr },
     })),
   ),
@@ -46,5 +48,7 @@ export default defineConfig<{ ssr: boolean }>({
     serve(5105, 'angular', 'ng serve --configuration client'),
     serve(5106, 'angular', 'ng serve --configuration ssr'),
     serve(5107, 'next', 'next dev', '/app'),
+    // The flag keeps it in the foreground: run by an agent, Astro would leave it in the background.
+    serve(5108, 'astro', 'astro dev --ignore-lock'),
   ],
 });

@@ -1,0 +1,21 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '../../../shared.css';
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>weight-sweep, Astro</title>
+    <link rel="icon" href="data:," />
+    <ClientRouter />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
+
+<script>
+  import 'weight-sweep/element';
+</script>

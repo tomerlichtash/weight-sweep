@@ -80,3 +80,20 @@ test('it goes and comes back', async ({ page }) => {
   await expect.poll(() => text(page, 'live')).toBe('HelloAda');
   await expect.poll(() => heaviest(page, 'live')).toBeGreaterThan(300);
 });
+
+test('it stops with its page, and starts again on the way back @router', async ({ page }) => {
+  // Lost if the browser loads a page after all.
+  await page.evaluate(() => Object.assign(window, { same: true }));
+  const tag = await page.locator('#default').elementHandle();
+  const called = await page.locator('#called').elementHandle();
+  await page.getByRole('link', { name: 'Another page' }).click();
+  await expect.poll(() => heaviest(page, 'other')).toBeGreaterThan(300);
+  // As it was before it was swept.
+  expect(await tag!.evaluate((el) => [el.isConnected, el.children.length])).toEqual([false, 1]);
+  expect(await called!.evaluate((el) => el.children.length)).toBe(0);
+  await page.getByRole('link', { name: 'Back' }).click();
+  for (const id of ['default', 'own', 'called'])
+    await expect.poll(() => heaviest(page, id), { message: id }).toBeGreaterThan(300);
+  expect(await page.evaluate(() => 'same' in window)).toBe(true);
+  expect(problems).toEqual([]);
+});
