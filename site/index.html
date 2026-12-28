@@ -3,16 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
-    <title>&lt;weight-sweep&gt;</title>
-    <meta
-      name="description"
-      content="A web component that sweeps a variable font’s weight through text, letter by letter, while the line stays put."
-    />
-    <link rel="icon" href="data:," />
+    <title>weight-sweep: animate font weight with no layout shift</title>
+    <meta name="description" content="DESCRIPTION" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div id="app"></div>
+    <!-- For a reader that runs no scripts. -->
+    <noscript
+      ><main class="mx-auto max-w-304 p-16 text-center text-xl">
+        <h1 class="text-4xl font-semibold">weight-sweep</h1>
+        <p>The weight moves. The text doesn’t.</p>
+        <p>DESCRIPTION</p>
+        <p><code>npm install weight-sweep</code></p>
+        <p><a href="docs/">Documentation</a></p>
+      </main></noscript
+    >
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,13 +1,21 @@
 {
   "name": "weight-sweep",
   "version": "0.1.0",
-  "description": "Sweep a variable font's weight through text, letter by letter, without reflow. No dependencies, any framework.",
+  "description": "Animate a variable font's weight, letter by letter, with no layout shift. No dependencies, any framework.",
   "keywords": [
     "variable-font",
+    "variable-fonts",
     "font-weight",
+    "font-animation",
     "text-animation",
+    "text-effect",
+    "layout-shift",
     "typography",
-    "animation"
+    "animation",
+    "web-component",
+    "react",
+    "vue",
+    "svelte"
   ],
   "license": "MIT",
   "repository": {
@@ -54,7 +62,9 @@
     "test:e2e": "pnpm build && playwright test",
     "test:examples": "pnpm build && playwright test -c examples/playwright.config.ts",
     "bench": "pnpm build && node bench/run.mjs",
+    "bench:rivals": "pnpm build && node bench/rivals/run.mjs",
     "site": "pnpm build && pnpm --dir site dev",
+    "site:og": "pnpm build && node site/og.mjs",
     "demo": "pnpm demo:vanilla",
     "demo:vanilla": "pnpm build && pnpm --dir examples/vanilla dev",
     "demo:react": "pnpm build && pnpm --dir examples/react dev",

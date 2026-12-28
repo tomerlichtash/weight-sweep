@@ -30,8 +30,8 @@ export default defineConfig<{ ssr: boolean }>({
   outputDir: '../test-results/examples',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  // Half the cores is the default: one, on GitHub's machine.
-  workers: process.env.CI ? '100%' : undefined,
+  // That a text moves is tested, not how soon: a page starts late on a busy machine.
+  expect: { timeout: 15_000 },
   projects: targets.flatMap(({ name, port, path = '/', ssr }) =>
     Object.entries(browsers).map(([browser, device]) => ({
       name: `${name}:${browser}`,

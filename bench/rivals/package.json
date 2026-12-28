@@ -1,0 +1,14 @@
+{
+  "name": "weight-sweep-rivals",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@overpunch/floodtext": "1.1.1",
+    "@overpunch/magnettype": "1.4.1",
+    "esbuild": "^0.28.1",
+    "motion": "^15.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "weight-sweep": "workspace:*"
+  }
+}
