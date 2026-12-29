@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.3](https://github.com/tomerlichtash/weight-sweep/compare/v0.1.2...v0.1.3) (2026-12-29)
+
+
+### Features
+
+* idle, letters at their own weight while the wave is stopped ([#27](https://github.com/tomerlichtash/weight-sweep/issues/27)) ([9d330fa](https://github.com/tomerlichtash/weight-sweep/commit/9d330fa15ad85e4bf296c0b99f40cea6ae7d58dd))
+
+
+### Documentation
+
+* links to npm, the demo and the documentation ([#25](https://github.com/tomerlichtash/weight-sweep/issues/25)) ([036b35e](https://github.com/tomerlichtash/weight-sweep/commit/036b35e0976405448fae658c426b3291dd17e302))
+
 ## [0.1.2](https://github.com/tomerlichtash/weight-sweep/compare/v0.1.1...v0.1.2) (2026-12-28)
 
 
