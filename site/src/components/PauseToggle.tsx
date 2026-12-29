@@ -8,7 +8,7 @@ export const PauseToggle = () => {
   const [paused, setPaused] = useState(false);
   useEffect(() => {
     document
-      .querySelectorAll('weight-sweep')
+      .querySelectorAll('weight-sweep:not([idle])')
       .forEach((text) => text.toggleAttribute('paused', paused));
   }, [paused]);
   const Icon = paused ? Play : Pause;

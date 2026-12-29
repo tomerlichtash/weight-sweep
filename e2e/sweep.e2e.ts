@@ -547,3 +547,241 @@ test('rounding is seen through a small scale, and in a single letter', async ({ 
   await mount(page, '<p id="t" style="font-size:40px">g</p>');
   expect(await exact()).toBe(plain);
 });
+
+/** A name in three weights, as in a site's header, with punctuation that must not move. */
+const header = (dir: 'ltr' | 'rtl', [first, rest, path]: string[]) =>
+  `<p dir="${dir}" style="font-size:40px"><a id="t" style="display: inline-block; letter-spacing: -0.01em;"><b style="font-weight:900">${first}</b>${rest}<span style="font-weight:300">${path}</span></a></p>`;
+const latin = header('ltr', ['tomer', 'lichtash', '://weight']);
+const hebrew = header('rtl', ['תומר', 'ליכטש', '://משקל']);
+const hover = "{ wave: 'pass', lens: false, paused: true, idle: 'own' }";
+
+/** Every letter's weight, and in order those of the page around them. */
+const weights = (page: Page) =>
+  page.evaluate(() => {
+    const of = (el: Element) => Number(getComputedStyle(el).fontWeight);
+    const letters = [...document.querySelectorAll('.sweep-letter')];
+    return {
+      now: letters.map(of),
+      own: letters.map((l) => of(l.closest('.sweep-word')!.parentElement!)),
+    };
+  });
+const atOwn = async (page: Page) => {
+  const { now, own } = await weights(page);
+  return now.length > 0 && now.join() === own.join();
+};
+const call = (page: Page, ...names: ('play' | 'pause' | 'refresh' | 'destroy')[]) =>
+  page.evaluate((names) => names.forEach((n) => (window as unknown as Win).s[n]()), names);
+
+for (const [name, html] of [
+  ['Latin', latin],
+  ['Hebrew', hebrew],
+])
+  test(`idle own: nothing moves idle, playing or easing back: ${name}`, async ({ page }) => {
+    await mount(page, html, hover);
+    expect(new Set((await weights(page)).now)).toEqual(new Set([900, 400, 300]));
+    const { max, seen, punctuation } = await page.evaluate(async () => {
+      const { s } = window as unknown as Win;
+      const root = document.getElementById('t')!;
+      const letters = [...root.querySelectorAll('.sweep-letter')];
+      const marks = [...root.querySelectorAll('.sweep-word')].flatMap((w) =>
+        [...w.childNodes].filter((n) => n instanceof Text),
+      );
+      const read = () =>
+        [
+          root,
+          ...letters,
+          ...marks.map((m) => {
+            const r = document.createRange();
+            r.selectNode(m);
+            return r;
+          }),
+        ].flatMap((x) => {
+          const r = x.getBoundingClientRect();
+          return [r.left, r.right, r.top];
+        });
+      const idle = read();
+      let max = 0;
+      const seen = { play: new Set<string>(), back: new Set<string>() };
+      const punctuation = new Set<string>();
+      const watch = async (ms: number, into: Set<string>) => {
+        for (const end = performance.now() + ms; performance.now() < end;) {
+          await new Promise(requestAnimationFrame);
+          max = Math.max(max, ...read().map((v, i) => Math.abs(v - idle[i])));
+          letters.forEach((l) => into.add(getComputedStyle(l).fontWeight));
+          marks.forEach((m) => punctuation.add(getComputedStyle(m.parentElement!).fontWeight));
+        }
+      };
+      s.play();
+      await watch(1000, seen.play);
+      s.pause();
+      await watch(700, seen.back);
+      return {
+        max,
+        seen: { play: [...seen.play].map(Number), back: [...seen.back].map(Number) },
+        punctuation: [...punctuation],
+      };
+    });
+    expect(max).toBeLessThan(0.5);
+    expect(punctuation).toEqual(['300']);
+    expect(Math.min(...seen.play)).toBe(100);
+    // Past the peak on the way back to 900, in steps of the grain.
+    expect(seen.back.some((w) => w > 800 && w < 900)).toBe(true);
+    expect(seen.back.every((w) => w % 10 === 0)).toBe(true);
+    expect(await atOwn(page)).toBe(true);
+    await count(page);
+    await page.waitForTimeout(300);
+    expect(await writes(page)).toBe(0);
+    const frames = await page.evaluate(async () => {
+      let frames = 0;
+      const raf = window.requestAnimationFrame;
+      window.requestAnimationFrame = (f) => (frames++, raf(f));
+      await new Promise((r) => setTimeout(r, 200));
+      return frames;
+    });
+    expect(frames).toBe(0);
+  });
+
+test('idle own: play in the middle of the ease, and pause right after play', async ({ page }) => {
+  await mount(page, latin, hover);
+  await call(page, 'play', 'pause');
+  await page.waitForTimeout(100);
+  expect(await atOwn(page)).toBe(true);
+  await call(page, 'play');
+  await expect.poll(async () => Math.min(...(await weights(page)).now)).toBe(100);
+  await call(page, 'pause');
+  await page.waitForTimeout(120);
+  await call(page, 'play');
+  await page.waitForTimeout(600);
+  // The ease is gone: only the wave writes, so most letters stay at rest.
+  expect((await weights(page)).now.filter((w) => w === 100).length).toBeGreaterThan(10);
+  await call(page, 'pause', 'play', 'pause');
+  await expect.poll(() => atOwn(page)).toBe(true);
+});
+
+test('idle own: the wave starts from its beginning on every play', async ({ page }) => {
+  await mount(
+    page,
+    latin,
+    "{ lens: false, paused: true, idle: 'own', wave: (l, ms) => { if (!l.index) (window.ms ??= []).push(ms); return 0; } }",
+  );
+  const times = () => page.evaluate(() => (window as unknown as { ms?: number[] }).ms ?? []);
+  for (const rest of [600, 100]) {
+    await page.evaluate(() => ((window as unknown as { ms: number[] }).ms = []));
+    await call(page, 'play');
+    await expect.poll(async () => (await times()).at(-1) ?? 0).toBeGreaterThan(200);
+    expect((await times())[0]).toBe(0);
+    await call(page, 'pause');
+    await page.waitForTimeout(rest);
+  }
+});
+
+test('idle own: weights off the grain and under the range', async ({ page }) => {
+  await mount(
+    page,
+    '<p id="t" style="font-size:40px"><b style="font-weight:455">off</b> <i style="font-weight:150">under</i></p>',
+    "{ lens: false, idle: 'own', grain: 20, weights: [300, 800], wave: () => 1 }",
+  );
+  await expect.poll(async () => new Set((await weights(page)).now).size).toBe(1);
+  await call(page, 'pause');
+  await expect.poll(() => atOwn(page)).toBe(true);
+  expect(new Set((await weights(page)).now)).toEqual(new Set([455, 150]));
+});
+
+test('idle own: a lens let go while paused eases back', async ({ page }) => {
+  await mount(page, latin, "{ paused: true, idle: 'own' }");
+  await page.locator('.sweep-letter').nth(8).hover();
+  await expect.poll(() => weight(page, 8)).toBeGreaterThan(750);
+  await page.mouse.move(5, 700);
+  expect(await state(page)).toBe('still');
+  expect(await atOwn(page)).toBe(false);
+  await expect.poll(() => atOwn(page)).toBe(true);
+});
+
+test('idle own: reduced motion keeps the own weights, also when it comes on later', async ({
+  page,
+}) => {
+  await mount(page, latin, hover);
+  await call(page, 'play');
+  await expect.poll(async () => Math.min(...(await weights(page)).now)).toBe(100);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(() => state(page)).toBe('still');
+  expect(await atOwn(page)).toBe(true);
+  await count(page);
+  await call(page, 'pause', 'play');
+  await page.waitForTimeout(300);
+  expect(await writes(page)).toBe(0);
+  expect(await atOwn(page)).toBe(true);
+});
+
+test('idle own: off screen, refresh and destroy in the middle of the ease', async ({ page }) => {
+  await mount(page, `${latin}<div style="height:300vh"></div>`, hover);
+  const midway = async () => {
+    await call(page, 'play');
+    await expect.poll(async () => Math.min(...(await weights(page)).now)).toBe(100);
+    await call(page, 'pause');
+  };
+  await midway();
+  await page.evaluate(() => scrollTo(0, 9999));
+  await expect.poll(() => atOwn(page)).toBe(true);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(200);
+  await midway();
+  await call(page, 'refresh');
+  expect(await atOwn(page)).toBe(true);
+  await page.evaluate(() => (window as unknown as Win).s.ready);
+  await midway();
+  await call(page, 'destroy');
+  await page.waitForTimeout(100);
+  expect(
+    await page
+      .locator('p')
+      .first()
+      .evaluate((p) => p.outerHTML),
+  ).toBe(latin);
+});
+
+test('idle own: the text shows its own weights before it is pinned', async ({ page }) => {
+  await mount(page, '<p id="t"></p>');
+  const seen = await page.evaluate(async (html) => {
+    document.body.innerHTML = html;
+    const { sweep } = await import('/dist/core/sweep.js' as string);
+    const s = sweep(document.getElementById('t'), { idle: 'own' });
+    const seen = [...document.querySelectorAll('.sweep-letter')].map(
+      (l) => getComputedStyle(l).fontWeight,
+    );
+    await s.ready;
+    return seen;
+  }, latin);
+  expect(new Set(seen)).toEqual(new Set(['900', '400', '300']));
+});
+
+test('idle own: --sweep-u is 0 idle, and falls to it on the way back', async ({ page }) => {
+  await mount(
+    page,
+    latin,
+    "{ lens: false, progress: true, paused: true, idle: 'own', wave: () => 0.5 }",
+  );
+  await page.addStyleTag({ content: '.sweep-letter { opacity: var(--sweep-u) }' });
+  const u = () =>
+    page
+      .locator('.sweep-letter')
+      .first()
+      .evaluate((l) => Number(getComputedStyle(l).opacity));
+  expect(await u()).toBe(0);
+  await call(page, 'play');
+  await expect.poll(u).toBeCloseTo(0.5, 1);
+  const seen = await page.evaluate(async () => {
+    const l = document.querySelector('.sweep-letter')!;
+    (window as unknown as Win).s.pause();
+    const seen: number[] = [];
+    for (const end = performance.now() + 700; performance.now() < end;) {
+      await new Promise(requestAnimationFrame);
+      seen.push(Number(getComputedStyle(l).opacity));
+    }
+    return seen;
+  });
+  expect(seen.every((v, i) => !i || v <= seen[i - 1])).toBe(true);
+  expect(seen.some((v) => v > 0 && v < 0.5)).toBe(true);
+  expect(seen.at(-1)).toBe(0);
+  expect(await atOwn(page)).toBe(true);
+});

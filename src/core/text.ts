@@ -99,6 +99,8 @@ export const styles = (letters: HTMLElement[]) => {
         css.fontFamily,
         css.fontStyle,
         css.fontStretch,
+        // One for all, unless letters may be at their own.
+        css.fontWeight,
         css.fontSize,
         css.fontVariationSettings,
         css.fontFeatureSettings,
@@ -114,13 +116,18 @@ export const styles = (letters: HTMLElement[]) => {
   return [...groups.values()];
 };
 
+/** `weights`, and the one the page gives if it is not among them. */
+const withOwn = (weights: number[], css: CSSStyleDeclaration) => [
+  ...new Set([...weights, Number(css.fontWeight)]),
+];
+
 /** Loads the fonts the letters are set in. Not `document.fonts.ready`: that is already resolved
  *  for a text mounted later, before the browser has asked for its font. */
 export const loadFonts = async (letters: HTMLElement[], weights: number[]) => {
   await Promise.all(
     styles(letters).flatMap(({ css, letters }) => {
       const text = [...new Set(letters.map((el) => el.textContent!))].join('');
-      return weights.map((w) =>
+      return withOwn(weights, css).map((w) =>
         document.fonts
           .load(`${css.fontStyle} ${w} ${css.fontSize} ${css.fontFamily}`, text)
           .catch(() => []),
@@ -153,7 +160,7 @@ export const rounds = (root: HTMLElement, letters: HTMLElement[], weights: numbe
   probe.style.cssText = 'position: absolute; visibility: hidden; white-space: pre';
   const pairs = styles(letters).flatMap(({ css, letters }) =>
     [...new Set(letters.map((el) => el.textContent!))].flatMap((ch) =>
-      weights.map((w) =>
+      withOwn(weights, css).map((w) =>
         ['auto', 'geometricPrecision'].map((rendering) => {
           const s = document.createElement('span');
           s.textContent = ch;
@@ -178,18 +185,20 @@ export const rounds = (root: HTMLElement, letters: HTMLElement[], weights: numbe
 };
 
 /** Measures every distinct letter at every weight, one layout pass per style, and returns for
- *  each letter the letter-spacing that holds it at its width at `weights[pin]`. In em, so any
- *  later font size carries it; as spacing, so letters stay inline text and a selection runs
+ *  each letter those weights and the letter-spacing that holds it at one width: the widest it has
+ *  at the steps in `pins`. `stepsTo` gives the weights for a letter whose own is `own`. In em, so
+ *  any later font size carries it; as spacing, so letters stay inline text and a selection runs
  *  through them unbroken. */
 export const spacings = (
   root: HTMLElement,
   letters: HTMLElement[],
-  weights: number[],
-  pin: number,
+  stepsTo: (own: number) => number[],
+  pins: number[],
 ) => {
-  const out = new Map<HTMLElement, string[]>();
+  const out = new Map<HTMLElement, { steps: number[]; spacing: string[] }>();
   letters.forEach((el) => (el.style.letterSpacing = ''));
   for (const { css, letters: group } of styles(letters)) {
+    const steps = stepsTo(Number(css.fontWeight));
     const own = (parseFloat(css.letterSpacing) || 0) / parseFloat(css.fontSize);
     const probe = document.createElement('span');
     // Large, so the layout's rounding of each width is a negligible share of an em.
@@ -210,7 +219,7 @@ export const spacings = (
     const cells = chars.map((ch) => {
       const row = document.createElement('span');
       row.style.display = 'block';
-      const spans = weights.map((w) => {
+      const spans = steps.map((w) => {
         const s = document.createElement('span');
         s.textContent = ch;
         s.style.fontWeight = String(w);
@@ -225,11 +234,12 @@ export const spacings = (
     const table = new Map(
       chars.map((ch, i) => {
         const adv = cells[i].map((s) => s.getBoundingClientRect().width / size);
-        return [ch, adv.map((a) => `${(own + adv[pin] - a).toFixed(5)}em`)];
+        const width = Math.max(...pins.map((i) => adv.at(i)!));
+        return [ch, adv.map((a) => `${(own + width - a).toFixed(5)}em`)];
       }),
     );
     probe.remove();
-    group.forEach((el) => out.set(el, table.get(el.textContent!)!));
+    group.forEach((el) => out.set(el, { steps, spacing: table.get(el.textContent!)! }));
   }
   return out;
 };

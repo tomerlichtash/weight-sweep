@@ -18,15 +18,17 @@ const css = `
 .sweep-join > :not(.sweep-word) {
   white-space: normal;
 }
-/* The root carries the rest weight, a moving letter its own. */
+/* The root carries the rest weight, a moving letter its own. With idle: 'own' the root has none,
+   and what has none takes the weight of the page around it. */
 .sweep-word,
 .sweep-letter {
   font-weight: var(--sweep-w);
 }
 /* How far a letter is from rest, 0, to the peak, 1. Only when asked for: the browser works it out
-   for every letter that moves, whether or not anything uses it. */
+   for every letter that moves, whether or not anything uses it. A letter with no weight of ours
+   is at rest. */
 [data-sweep-progress] .sweep-letter {
-  --sweep-u: calc((var(--sweep-w) - var(--sweep-rest)) / var(--sweep-span));
+  --sweep-u: calc((var(--sweep-w, var(--sweep-rest)) - var(--sweep-rest)) / var(--sweep-span));
 }
 /* A press is the lens on a touch screen: no selection or callout may take it over. */
 @media (hover: none) {

@@ -49,6 +49,19 @@ sweep(el, { wave: 'pass', lens: 'aura', touch: 'instant', weights: [200, 700] })
 - `symbols`: sweep punctuation and symbols too, not only letters and digits. Off by default.
 - `progress`: give each letter `--sweep-u`, for [color or anything else that should follow it](#styling). Off by default.
 - `paused`: the wave does not run. For a pause button, which motion that starts by itself needs ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)). Changing it does not start the sweep over.
+- `idle`: `own` leaves each letter at the weight your CSS gives it while the wave is stopped, a bold word bold and a light one light. See [only on hover](#only-on-hover).
+
+### Only on hover
+
+A name in several weights that moves only under a mouse:
+
+```js
+const s = sweep(name, { wave: 'pass', lens: false, paused: true, idle: 'own' });
+name.addEventListener('pointerenter', (e) => e.pointerType !== 'touch' && s.play());
+name.addEventListener('pointerleave', () => s.pause());
+```
+
+With `idle: 'own'`, `weights` is only the range of the wave and the lens. `pause()` eases the letters back to their own weights in 400ms, and `play()` starts the wave from its beginning. Punctuation keeps its own weight all along, unless `symbols` is on. The width never changes: each letter is held at the wider of its usual width and the one at its own weight. If your CSS changes a weight later, call `refresh()`.
 
 ## Your own motion
 
@@ -145,7 +158,7 @@ Text inside may change. Elements inside may not come and go: the framework would
 
 `sweep` returns, and the tag has as its `sweep` property:
 
-- `pause()`, `play()`: stop and start the wave. The lens works either way.
+- `pause()`, `play()`: stop and start the wave. It stops where it is, or eases back with [`idle: 'own'`](#only-on-hover). The lens works either way.
 - `ready`: a promise, resolved when the fonts are in and the letters hold their widths. A hidden text resolves once it shows.
 - `refresh()`: split and measure again, after the font changed.
 - `destroy()`: put the element back as it was, with its original text nodes. The tag does it when it leaves the page.
@@ -154,7 +167,7 @@ Two more options, everywhere but on the tag: `grain`, the step weights are round
 
 ### Styling
 
-With `progress`, `--sweep-u` says how far each letter is from rest, 0, to the peak, 1, for color or anything else that should follow it. `--sweep-w`, its weight, is always there.
+With `progress`, `--sweep-u` says how far each letter is from rest, 0, to the peak, 1, for color or anything else that should follow it. `--sweep-w`, its weight, is always there, but for letters at their own weight with `idle: 'own'`. `--sweep-u` is 0 for those, and falls to 0 as they ease back.
 
 ```html
 <weight-sweep progress>Hello</weight-sweep>

@@ -259,6 +259,25 @@ it('React: progress is an option, not an attribute of the element', async () => 
   await act(async () => root.unmount());
 });
 
+it('idle is an option of the tag and of React, and a name it does not know is refused', async () => {
+  const host = box();
+  host.innerHTML = `<${tag} idle="own" paused>text</${tag}>`;
+  const el = host.querySelector(tag)!;
+  // No weight of ours on the element: its letters take the page's.
+  expect([el.idle, el.style.getPropertyValue('--sweep-w')]).toEqual(['own', 'initial']);
+  el.removeAttribute('idle');
+  await Promise.resolve();
+  expect([el.idle, el.style.getPropertyValue('--sweep-w')]).toEqual([undefined, '100']);
+  el.remove();
+
+  const root = createRoot(host);
+  await act(async () => root.render(createElement(WeightSweep, { idle: 'own' }, 'text')));
+  expect(host.querySelector('[idle]')).toBeNull();
+  expect(host.querySelector<HTMLElement>('[data-sweep]')!.style.cssText).toContain('initial');
+  await act(async () => root.unmount());
+  expect(() => sweep(host, { idle: 'rest' as 'own' })).toThrow(/no idle "rest"/);
+});
+
 it('React: symbols is an option, not an attribute of the element', async () => {
   const host = box();
   const root = createRoot(host);
