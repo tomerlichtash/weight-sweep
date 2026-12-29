@@ -258,7 +258,8 @@ Without it, a stopped wave stays where it is, and a letter at rest has the first
 - When the wave stops, or the lens lets go while it is stopped, the letters ease back in 400 ms. When the system asks for less motion they go back at once.
 - `play()` starts the wave from its beginning.
 - Punctuation keeps its own weight all along, unless `symbols` is on.
-- Each letter is held at the wider of its usual width and the one at its own weight, so the line never moves.
+- Each letter is held at the wider of its usual width and the one at its own weight, so the line never moves. It stays in the middle of that width as it gets lighter and heavier.
+- While letters are lighter than their own weight, an underline or a selection may show a small gap before a word.
 - Until the letters are first pinned they show their own weights, even if the wave is about to start.
 
 If your CSS changes a weight later, call `refresh()`: the widths were measured for the old one. For a text that moves only under a mouse, see [only on hover](#only-on-hover).

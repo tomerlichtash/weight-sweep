@@ -4,6 +4,20 @@ const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
  *  asked for. The first code point decides, so a letter with its vowel marks moves. */
 const moves = (g: string) => /^[\p{L}\p{N}]/u.test(g);
 
+/** Whether a letter is set right to left. Digits never are, Arabic ones included. */
+export const isRtl = (el: HTMLElement) => {
+  const ch = el.textContent!;
+  // ponytail: a symbol goes with its paragraph, so one inside a word of the other direction may
+  // stand off the middle. Look at the letters on both sides of it if that ever shows.
+  if (!moves(ch)) return getComputedStyle(el).direction === 'rtl';
+  return /^[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/.test(ch) && !/^\p{Nd}/u.test(ch);
+};
+
+/** Whether letter-spacing goes after a letter in reading order, so on the left of a Hebrew one.
+ *  Firefox does that; the others put it on the right of every letter. Nothing that can be measured
+ *  tells, so this looks for a property that only Firefox has. */
+export const spacesAfter = () => CSS.supports('-moz-orient', 'inline');
+
 const span = (className: string) => {
   const el = document.createElement('span');
   el.className = className;
@@ -184,18 +198,20 @@ export const rounds = (root: HTMLElement, letters: HTMLElement[], weights: numbe
   return off;
 };
 
+export type Held = { steps: number[]; spacing: string[]; extra: number[]; own: number };
+
 /** Measures every distinct letter at every weight, one layout pass per style, and returns for
  *  each letter those weights and the letter-spacing that holds it at one width: the widest it has
  *  at the steps in `pins`. `stepsTo` gives the weights for a letter whose own is `own`. In em, so
  *  any later font size carries it; as spacing, so letters stay inline text and a selection runs
- *  through them unbroken. */
+ *  through them unbroken. `extra` is the part of the spacing that is ours, `own` the text's. */
 export const spacings = (
   root: HTMLElement,
   letters: HTMLElement[],
   stepsTo: (own: number) => number[],
   pins: number[],
 ) => {
-  const out = new Map<HTMLElement, { steps: number[]; spacing: string[] }>();
+  const out = new Map<HTMLElement, Held>();
   letters.forEach((el) => (el.style.letterSpacing = ''));
   for (const { css, letters: group } of styles(letters)) {
     const steps = stepsTo(Number(css.fontWeight));
@@ -235,11 +251,13 @@ export const spacings = (
       chars.map((ch, i) => {
         const adv = cells[i].map((s) => s.getBoundingClientRect().width / size);
         const width = Math.max(...pins.map((i) => adv.at(i)!));
-        return [ch, adv.map((a) => `${(own + width - a).toFixed(5)}em`)];
+        const extra = adv.map((a) => width - a);
+        const spacing = extra.map((e) => `${(own + e).toFixed(5)}em`);
+        return [ch, { steps, spacing, extra, own }];
       }),
     );
     probe.remove();
-    group.forEach((el) => out.set(el, { steps, spacing: table.get(el.textContent!)! }));
+    group.forEach((el) => out.set(el, table.get(el.textContent!)!));
   }
   return out;
 };

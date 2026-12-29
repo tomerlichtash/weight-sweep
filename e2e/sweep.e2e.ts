@@ -589,7 +589,8 @@ for (const [name, html] of [
       const read = () =>
         [
           root,
-          ...letters,
+          // Not the letters: the space around each is shared with its neighbour. See the next test.
+          ...root.querySelectorAll('.sweep-word'),
           ...marks.map((m) => {
             const r = document.createRange();
             r.selectNode(m);
@@ -640,6 +641,69 @@ for (const [name, html] of [
     });
     expect(frames).toBe(0);
   });
+
+/** The middle of what is drawn of one letter, in px from the left of the text. */
+const ink = async (page: Page, letter: number) => {
+  await page.evaluate((letter) => {
+    document
+      .querySelectorAll<HTMLElement>('.sweep-letter')
+      .forEach((l, i) => (l.style.color = i === letter ? 'black' : 'transparent'));
+  }, letter);
+  const png = (await page.locator('p').first().screenshot()).toString('base64');
+  return page.evaluate(async (png) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const c = document.createElement('canvas').getContext('2d')!;
+    Object.assign(c.canvas, { width: image.width, height: image.height });
+    c.drawImage(image, 0, 0);
+    const { data } = c.getImageData(0, 0, image.width, image.height);
+    const xs: number[] = [];
+    for (let i = 0; i < data.length; i += 4) if (data[i] < 128) xs.push((i / 4) % image.width);
+    return (
+      (xs.reduce((a, b) => Math.min(a, b)) + xs.reduce((a, b) => Math.max(a, b))) /
+      2 /
+      devicePixelRatio
+    );
+  }, png);
+};
+
+for (const [name, html] of [
+  ['Latin', '<b style="font-weight:900">tomer</b>'],
+  ['Hebrew', '<b style="font-weight:900">תומר</b>'],
+  ['Hebrew and Latin in one word', '<b style="font-weight:900">בtom5</b>'],
+])
+  for (const dir of ['ltr', 'rtl'])
+    test(`idle own: a letter stays in the middle of its width: ${name}, ${dir}`, async ({
+      page,
+    }) => {
+      await mount(
+        page,
+        `<p dir="${dir}" style="font-size:100px;margin:0;background:white;color:transparent"><span id="t">${html}</span></p>`,
+        "{ lens: false, paused: true, idle: 'own', wave: () => window.u }",
+      );
+      const n = await page.locator('.sweep-letter').count();
+      const all = async () => {
+        const at: number[] = [];
+        for (let i = 0; i < n; i++) at.push(await ink(page, i));
+        return at;
+      };
+      // At 900 each letter fills its width.
+      const own = await all();
+      for (const [u, w] of [
+        [0, 100],
+        [0.5, 450],
+        [1, 800],
+      ]) {
+        await page.evaluate((u) => Object.assign(window, { u }), u);
+        await call(page, 'play');
+        await expect.poll(async () => new Set((await weights(page)).now)).toEqual(new Set([w]));
+        const off = (await all()).map((x, i) => Math.abs(x - own[i]));
+        // Not 0: a letter is not drawn quite in the middle of its own width. On one side of it, a
+        // "t" would be off by 9, and the least of these texts by 5.
+        expect(Math.max(...off)).toBeLessThan(4);
+      }
+    });
 
 test('idle own: play in the middle of the ease, and pause right after play', async ({ page }) => {
   await mount(page, latin, hover);
