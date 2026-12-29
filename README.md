@@ -61,7 +61,7 @@ name.addEventListener('pointerenter', (e) => e.pointerType !== 'touch' && s.play
 name.addEventListener('pointerleave', () => s.pause());
 ```
 
-With `idle: 'own'`, `weights` is only the range of the wave and the lens. `pause()` eases the letters back to their own weights in 400ms, and `play()` starts the wave from its beginning. Punctuation keeps its own weight all along, unless `symbols` is on. The width never changes: each letter is held at the wider of its usual width and the one at its own weight. If your CSS changes a weight later, call `refresh()`.
+With `idle: 'own'`, `weights` is only the range of the wave and the lens. `pause()` eases the letters back to their own weights in 400ms, and `play()` starts the wave from its beginning. Punctuation keeps its own weight all along, unless `symbols` is on. The width never changes: each letter is held at the wider of its usual width and the one at its own weight, and stays in the middle of it. If your CSS changes a weight later, call `refresh()`.
 
 ## Your own motion
 

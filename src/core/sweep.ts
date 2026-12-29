@@ -12,7 +12,7 @@ import {
   type Letter,
   type Wave,
 } from './motion.js';
-import { loadFonts, rounds, spacings, split } from './text.js';
+import { isRtl, loadFonts, rounds, spacesAfter, spacings, split, type Held } from './text.js';
 
 export { ease, shuffled } from './motion.js';
 export type { Lens, Letter, ShuffledOptions, Wave } from './motion.js';
@@ -76,6 +76,14 @@ type Cell = {
   /** The weight at each step, and the letter-spacing once it is pinned. */
   steps: number[];
   spacing?: string[];
+  /** To keep it in the middle of its width: `Held`'s, the letter whose near half of the extra
+   *  space is in this one's spacing, the one that has this one's, and the margin that has it when
+   *  there is none. */
+  extra?: Held['extra'];
+  own?: number;
+  beside?: Cell;
+  carrier?: Cell;
+  edge?: 'marginLeft' | 'marginRight';
   /** Its `--sweep-u` while it eases back, where the weight no longer tells it. */
   u?: number;
 };
@@ -188,13 +196,50 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
   let resolve!: () => void;
   let ready = new Promise<void>((r) => (resolve = r));
 
+  // Letter-spacing is all on one side of a letter. With `idle` a letter may be held at far more
+  // than its width, and would stand at the edge of it: half of the extra goes to the spacing of the
+  // letter before. Not as margins or an offset for each: those cut a selection and an underline.
+  const half = (c?: Cell) => (c ? c.extra!.at(c.level)! / 2 : 0);
+  const space = (c: Cell) => {
+    // The margin is never below 0: Safari leaves such a one out of the width of a box around a line
+    // from right to left. What it would be stays in the spacing, a pixel at most in a large text.
+    const over = c.carrier ? 0 : Math.min(0, half(c));
+    c.el.style.letterSpacing = `${(c.own! + half(c) + half(c.beside) + over).toFixed(5)}em`;
+  };
+  const hold = (c: Cell) => {
+    if (home !== OWN) {
+      c.el.style.letterSpacing = c.spacing![c.level];
+      return;
+    }
+    space(c);
+    if (c.carrier) space(c.carrier);
+    else c.el.style[c.edge!] = `${Math.max(0, half(c)).toFixed(5)}em`;
+  };
+  /** Finds each letter's neighbours in its word. Letters of two directions are not neighbours:
+   *  what is next to them on the line is not what is next in the text. */
+  const pair = () => {
+    const after = spacesAfter();
+    const rtl = cells.map((c) => isRtl(c.el));
+    cells.forEach((c, i) => {
+      const near = (j: number) =>
+        cells[j]?.el.parentElement === c.el.parentElement &&
+        (j > i ? c.el.nextSibling : c.el.previousSibling) === cells[j].el &&
+        rtl[j] === rtl[i]
+          ? cells[j]
+          : undefined;
+      const onward = after || !rtl[i];
+      c.beside = near(onward ? i + 1 : i - 1);
+      c.carrier = near(onward ? i - 1 : i + 1);
+      c.edge = after && rtl[i] ? 'marginRight' : 'marginLeft';
+    });
+  };
   /** Writes a letter only when its step changes; at home it carries no weight. */
   const put = (c: Cell, level: number) => {
     if (level === c.level) return;
     c.level = level;
     if (level === home) c.el.style.removeProperty('--sweep-w');
     else c.el.style.setProperty('--sweep-w', String(c.steps[level]));
-    if (c.spacing) c.el.style.letterSpacing = c.spacing.at(level)!;
+    if (c.spacing) hold(c);
   };
   const tint = (c: Cell, u?: number) => {
     if (u === c.u) return;
@@ -434,10 +479,9 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
           : spacings(root, letters, () => steps, [pin]);
       // The probes' coming and going.
       watch.takeRecords();
-      for (const c of cells) {
-        Object.assign(c, table.get(c.el));
-        c.el.style.letterSpacing = c.spacing!.at(c.level)!;
-      }
+      for (const c of cells) Object.assign(c, table.get(c.el));
+      if (home === OWN) pair();
+      cells.forEach(hold);
       pinned = begun = true;
       root.dataset.sweepReady = '';
       resolve();
