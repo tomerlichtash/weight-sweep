@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/tomerlichtash/weight-sweep/compare/v0.1.3...v0.1.4) (2026-12-29)
+
+
+### Bug Fixes
+
+* letters stay in the middle of their width with idle ([#28](https://github.com/tomerlichtash/weight-sweep/issues/28)) ([344d8ed](https://github.com/tomerlichtash/weight-sweep/commit/344d8ed0223f42e0fc1b20f86d474d7cef3e83ff))
+
 ## [0.1.3](https://github.com/tomerlichtash/weight-sweep/compare/v0.1.2...v0.1.3) (2026-12-29)
 
 
