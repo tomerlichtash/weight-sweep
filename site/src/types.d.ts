@@ -4,7 +4,7 @@ import type { WeightSweepElement } from 'weight-sweep/element';
 type Options = Partial<
   Pick<
     WeightSweepElement,
-    'weights' | 'wave' | 'lens' | 'touch' | 'symbols' | 'progress' | 'paused'
+    'weights' | 'wave' | 'lens' | 'touch' | 'symbols' | 'progress' | 'paused' | 'idle'
   >
 >;
 

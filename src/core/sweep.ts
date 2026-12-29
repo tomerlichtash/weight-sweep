@@ -32,6 +32,11 @@ export type SweepOptions = {
   /** Starts with the wave stopped, until `play()`. The lens works. Every framework's piece and the
    *  tag can change it as the text runs, for a button that stops the motion. Default false. */
   paused?: boolean;
+  /** `own`: while the wave is stopped, each letter is at the weight the page's CSS gives it, and
+   *  `weights` is only the range of the wave and the lens. It eases back there in 400ms, and
+   *  `play()` starts the wave from its beginning. Punctuation keeps its own weight all along.
+   *  Without it a stopped wave stays where it is. */
+  idle?: 'own' | false;
   /** The motion while nothing points at the text: `shuffled` (the default), letters in a random
    *  order; `pass`, a crest from side to side; `ripple`, a ring from the middle out; `swell`, soft
    *  crests that never rest; `breathe`, all of it at once; or your own. */
@@ -50,7 +55,8 @@ export type SweepOptions = {
 export type Sweep = {
   /** Resolves once the fonts are in and the letters hold their widths. */
   readonly ready: Promise<void>;
-  /** Stops the wave where it is. The lens still works. */
+  /** Stops the wave where it is, or with `idle: 'own'` lets the letters ease back to their own
+   *  weights. The lens still works. */
   pause(): void;
   play(): void;
   /** Splits and measures again, after the font changed. A change of text does it by itself. */
@@ -65,13 +71,19 @@ type Cell = {
   el: HTMLElement;
   /** Height in pixels. */
   h: number;
-  /** The step last written, 0 at rest. */
+  /** The step last written: 0 at rest, `OWN` at its own weight. */
   level: number;
-  /** The letter-spacing at each step. */
+  /** The weight at each step, and the letter-spacing once it is pinned. */
+  steps: number[];
   spacing?: string[];
+  /** Its `--sweep-u` while it eases back, where the weight no longer tells it. */
+  u?: number;
 };
 
 const HOLD = 150;
+const SETTLE = 400;
+/** The last step of a letter that has a weight of its own. */
+const OWN = -1;
 const WAVES = { shuffled: shuffled(), pass, ripple, swell, breathe };
 const LENSES = { peak: peakLens, aura };
 
@@ -119,6 +131,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
     symbols = false,
     progress = false,
     paused = false,
+    idle = false,
     wave: motion = 'shuffled',
     lens = true,
     touch = 'hold',
@@ -127,14 +140,32 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
   if (!(grain > 0) || !Number.isFinite(peak - rest))
     throw new RangeError('weight-sweep: weights must be numbers and grain above 0');
   const wave = named<Wave>(WAVES, 'wave', motion);
-  const own = typeof lens === 'boolean' ? undefined : named<Lens>(LENSES, 'lens', lens);
+  const custom = typeof lens === 'boolean' ? undefined : named<Lens>(LENSES, 'lens', lens);
+  const home = named<boolean>({ own: true }, 'idle', idle) ? OWN : 0;
   mounted.add(root);
   dress(root);
 
   const top = Math.max(1, Math.round(Math.abs(peak - rest) / grain));
   const steps = Array.from({ length: top + 1 }, (_, i) => rest + ((peak - rest) * i) / top);
+  const span = peak - rest || 1;
+  // A range under one grain has no step of its own to go on with past its ends.
+  const step = Math.abs(peak - rest) < grain ? Math.sign(span) * grain : (peak - rest) / top;
   // Held at a width past the middle: a hair loose at rest, a hair tight at the peak.
   const pin = Math.round(top * 0.64);
+  /** The steps of a letter with a weight of its own: past the range, those on the way to it, then
+   *  the weight itself. */
+  const stepsTo = (own: number) => {
+    const all = [...steps];
+    const at = (own - rest) / step;
+    for (let k = top + 1; k < at; k++) all.push(rest + k * step);
+    for (let k = -1; k > at; k--) all.push(rest + k * step);
+    return [...all, own];
+  };
+  /** The step nearest a weight between the range and the letter's own. */
+  const nearest = (c: Cell, weight: number) => {
+    const k = Math.round((weight - rest) / step);
+    return k >= 0 && k <= top ? k : Math.min(top + (k < 0 ? -k : k - top), c.steps.length - 1);
+  };
 
   let cells: Cell[] = [];
   let restore = () => {};
@@ -145,6 +176,8 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
   let round = 0;
   let loaded = false;
   let pinned = false;
+  /** Has been pinned once. Until then a text with `idle` keeps its own weights. */
+  let begun = false;
   let dead = false;
   let playing = !paused;
   let shown = false;
@@ -155,16 +188,59 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
   let resolve!: () => void;
   let ready = new Promise<void>((r) => (resolve = r));
 
-  /** Writes a letter only when its step changes; at rest it carries no weight. */
-  const set = (c: Cell, u: number) => {
-    const level = u > 0 ? Math.round(Math.min(u, 1) * top) : 0;
+  /** Writes a letter only when its step changes; at home it carries no weight. */
+  const put = (c: Cell, level: number) => {
     if (level === c.level) return;
     c.level = level;
-    if (level) c.el.style.setProperty('--sweep-w', String(steps[level]));
-    else c.el.style.removeProperty('--sweep-w');
-    if (c.spacing) c.el.style.letterSpacing = c.spacing[level];
+    if (level === home) c.el.style.removeProperty('--sweep-w');
+    else c.el.style.setProperty('--sweep-w', String(c.steps[level]));
+    if (c.spacing) c.el.style.letterSpacing = c.spacing.at(level)!;
+  };
+  const tint = (c: Cell, u?: number) => {
+    if (u === c.u) return;
+    c.u = u;
+    if (u === undefined) c.el.style.removeProperty('--sweep-u');
+    else c.el.style.setProperty('--sweep-u', String(u));
+  };
+  const set = (c: Cell, u: number) => {
+    tint(c);
+    put(c, u > 0 ? Math.round(Math.min(u, 1) * top) : 0);
   };
   const settle = () => cells.forEach((c) => set(c, 0));
+
+  /** A tick that eases every letter from where it is to its own weight, and then stops. Not a
+   *  transition: that would make every weight on the way. */
+  const back = () => {
+    const from = cells
+      .filter((c) => c.level !== OWN)
+      .map((c) => {
+        const weight = c.steps[c.level];
+        return { c, weight, own: c.steps.at(OWN)!, u: c.u ?? (weight - rest) / span };
+      });
+    let began = 0;
+    return (now: number) => {
+      began ||= now;
+      const left = Math.max(0, 1 - (now - began) / SETTLE) ** 2;
+      if (!left) return goHome();
+      for (const { c, weight, own, u } of from) {
+        put(c, nearest(c, own + (weight - own) * left));
+        // From the ease, not the weight: a letter's own may be past the peak, and is still 0.
+        if (progress) tint(c, Math.round(u * left * 100) / 100);
+      }
+    };
+  };
+  let easing: ReturnType<typeof back> | undefined;
+  const halt = () => {
+    if (easing) moving.delete(easing);
+    easing = undefined;
+  };
+  const goHome = () => {
+    halt();
+    for (const c of cells) {
+      put(c, OWN);
+      tint(c);
+    }
+  };
 
   let ms = 0;
   let before = 0;
@@ -175,8 +251,17 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
   };
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
+  /** With `idle`: the letters are at their own weights, or on the way there. */
+  let idling = false;
   /** Runs the wave exactly while it may be seen, and says which state the text is in. */
   const sync = () => {
+    const was = idling;
+    idling = home === OWN && !lit && (!playing || still.matches);
+    if (was && !idling) ms = 0;
+    if (!idling) halt();
+    // Unseen, or with less motion asked for, there is nothing to ease.
+    else if (!shown || !pinned || still.matches) goHome();
+    else if (!easing && cells.some((c) => c.level !== OWN)) start((easing = back()));
     const free = playing && !still.matches && !pressed && !lit;
     root.dataset.sweep = lit ? 'lens' : free ? 'wave' : 'still';
     if (free && shown && pinned) {
@@ -229,7 +314,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
     const was = lit;
     lit = pressed = held = false;
     // The wave picks up from where the letters are; a reset to rest first would flash.
-    if (was && (still.matches || !playing)) settle();
+    if (was && home !== OWN && (still.matches || !playing)) settle();
     sync();
   };
 
@@ -240,7 +325,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
       'pointerenter',
       (e) => {
         if (e.pointerType === 'touch') return;
-        shape = own ?? peakLens;
+        shape = custom ?? peakLens;
         light(e.pointerType, e);
       },
       { signal },
@@ -287,7 +372,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
         sync();
         const take = () => {
           held = true;
-          shape = own ?? aura;
+          shape = custom ?? aura;
           light('touch', { clientX, clientY });
         };
         if (touch === 'instant') take();
@@ -310,7 +395,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
   still.addEventListener(
     'change',
     () => {
-      if (still.matches && !lit) settle();
+      if (still.matches && !lit && home !== OWN) settle();
       sync();
     },
     { signal },
@@ -343,14 +428,17 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
       const letters = cells.map((c) => c.el);
       // Before the widths are measured: it changes them.
       root.toggleAttribute('data-sweep-exact', rounds(root, letters, [rest, peak]));
-      const table = spacings(root, letters, steps, pin);
+      const table =
+        home === OWN
+          ? spacings(root, letters, stepsTo, [pin, OWN])
+          : spacings(root, letters, () => steps, [pin]);
       // The probes' coming and going.
       watch.takeRecords();
       for (const c of cells) {
-        c.spacing = table.get(c.el);
-        c.el.style.letterSpacing = c.spacing![c.level];
+        Object.assign(c, table.get(c.el));
+        c.el.style.letterSpacing = c.spacing!.at(c.level)!;
       }
-      pinned = true;
+      pinned = begun = true;
       root.dataset.sweepReady = '';
       resolve();
       sync();
@@ -378,8 +466,11 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
       x: 0,
       y: 0,
       h: 0,
-      level: 0,
+      level: home,
+      steps,
     }));
+    // A new text in the middle of the wave: its own weights would flash.
+    if (begun && !idling) settle();
     loadFonts(parts.letters, [rest, peak]).then(() => {
       if (dead || mine !== round) return;
       loaded = true;
@@ -406,9 +497,10 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
   };
 
   const vars = {
-    '--sweep-w': rest,
+    // With none, the weight in our styles is the inherited one: the page's.
+    '--sweep-w': home === OWN ? 'initial' : rest,
     // What a letter's --sweep-u is made of; the span is never 0, to divide by.
-    ...(progress && { '--sweep-rest': rest, '--sweep-span': peak - rest || 1 }),
+    ...(progress && { '--sweep-rest': rest, '--sweep-span': span }),
   };
   root.toggleAttribute('data-sweep-progress', progress);
   for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, String(value));
@@ -432,6 +524,7 @@ export const sweep = (root: HTMLElement, options: SweepOptions = {}): Sweep => {
       if (dead) return;
       dead = true;
       moving.delete(tick);
+      halt();
       cancelAnimationFrame(frame);
       clearTimeout(press);
       listeners.abort();

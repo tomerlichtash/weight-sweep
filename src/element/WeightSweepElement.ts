@@ -1,7 +1,16 @@
 import type { Sweep, SweepOptions } from '../core/sweep.js';
 import { follow, parse } from '../helpers.js';
 
-const NAMES = ['weights', 'wave', 'lens', 'touch', 'symbols', 'progress', 'paused'] as const;
+const NAMES = [
+  'weights',
+  'wave',
+  'lens',
+  'touch',
+  'symbols',
+  'progress',
+  'paused',
+  'idle',
+] as const;
 type Name = (typeof NAMES)[number];
 type Options = Pick<SweepOptions, Name>;
 
@@ -65,6 +74,12 @@ export class WeightSweepElement extends Base {
   set paused(value) {
     this.#set('paused', value);
   }
+  get idle() {
+    return this.#get('idle');
+  }
+  set idle(value) {
+    this.#set('idle', value);
+  }
 
   connectedCallback() {
     NAMES.forEach((name) => this.#adopt(name));
@@ -90,8 +105,8 @@ export class WeightSweepElement extends Base {
   }
 
   #options(): Options {
-    const { weights, wave, lens, touch, symbols, progress, paused } = this;
-    return { weights, wave, lens, touch, symbols, progress, paused };
+    const { weights, wave, lens, touch, symbols, progress, paused, idle } = this;
+    return { weights, wave, lens, touch, symbols, progress, paused, idle };
   }
 
   /** A property set before the element was defined hides the accessor of the class. */

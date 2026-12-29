@@ -179,6 +179,7 @@ The text may. Elements inside may not come and go: the framework would look for 
 | `symbols`  | Sweep punctuation and symbols too                                | `false`                                 |
 | `progress` | Give each letter `--sweep-u`, for CSS                            | `false`                                 |
 | `paused`   | The wave does not run                                            | `false`                                 |
+| `idle`     | `own`: at the weights of your CSS while the wave is stopped      |                                         |
 | `grain`    | The step weights are rounded to. Not on the tag                  | `10`                                    |
 | `onLens`   | Called with `{ pointerType }` as the lens starts. Not on the tag |                                         |
 
@@ -246,6 +247,22 @@ On the tag the attribute alone turns it on; in code it is `progress: true`.
 
 Stops the wave where it is, and starts it again when it goes. The lens works either way. See [a pause button](#a-pause-button).
 
+### idle
+
+Without it, a stopped wave stays where it is, and a letter at rest has the first of the `weights`. With `own`, each letter goes back to the weight your CSS gives it, and `weights` is only the range of the wave and the lens:
+
+|              |                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------- |
+| `idle="own"` | <weight-sweep class="sample" idle="own" paused><strong>Point</strong> at this</weight-sweep> |
+
+- When the wave stops, or the lens lets go while it is stopped, the letters ease back in 400 ms. When the system asks for less motion they go back at once.
+- `play()` starts the wave from its beginning.
+- Punctuation keeps its own weight all along, unless `symbols` is on.
+- Each letter is held at the wider of its usual width and the one at its own weight, so the line never moves.
+- Until the letters are first pinned they show their own weights, even if the wave is about to start.
+
+If your CSS changes a weight later, call `refresh()`: the widths were measured for the old one. For a text that moves only under a mouse, see [only on hover](#only-on-hover).
+
 ## Your own motion
 
 Give `wave` or `lens` a function. Both return how far a letter is from rest, 0, to the peak, 1.
@@ -301,7 +318,7 @@ import type { Lens, Letter, Sweep, SweepOptions, Wave } from 'weight-sweep';
 
 | Method              |                                                                                                     |
 | ------------------- | --------------------------------------------------------------------------------------------------- |
-| `pause()`, `play()` | Stop and start the wave. The lens works either way                                                  |
+| `pause()`, `play()` | Stop and start the wave. The lens works either way. With [`idle`](#idle), letters ease back         |
 | `ready`             | A promise: the fonts are in and the letters hold their widths. A hidden text resolves once it shows |
 | `refresh()`         | Split and measure again, after the font changed                                                     |
 | `destroy()`         | Put the element back as it was. The tag does it when it leaves the page                             |
@@ -313,6 +330,33 @@ sweep.pause();
 ```
 
 An element can be swept once at a time: call `destroy()` before you sweep it again. The React, Vue and Svelte pieces don't expose these. Use the `paused` option to stop them; for the rest, call `sweep()` yourself.
+
+### Only on hover
+
+A name in several weights, still until a mouse is over it. A crest passes through it from the same side every time, and then it eases back:
+
+```js
+const s = sweep(name, { wave: 'pass', lens: false, paused: true, idle: 'own' });
+name.addEventListener('pointerenter', (e) => e.pointerType !== 'touch' && s.play());
+name.addEventListener('pointerleave', () => s.pause());
+```
+
+In React and the others, change `paused` instead:
+
+```jsx
+const [over, setOver] = useState(false);
+
+<WeightSweep
+  wave="pass"
+  lens={false}
+  idle="own"
+  paused={!over}
+  onPointerEnter={(e) => setOver(e.pointerType !== 'touch')}
+  onPointerLeave={() => setOver(false)}
+>
+  <b>Ada</b> Lovelace
+</WeightSweep>;
+```
 
 ## Styling
 
@@ -328,7 +372,7 @@ Each letter is a `.sweep-letter`. With the `progress` option, `--sweep-u` says h
 }
 ```
 
-`--sweep-w` is the letter's weight, with or without `progress`. If the two `weights` are the same, `--sweep-u` stays 0.
+`--sweep-w` is the letter's weight, with or without `progress`. With [`idle`](#idle), a letter at its own weight has no `--sweep-w`; its `--sweep-u` is 0, and falls to 0 while it eases back. If the two `weights` are the same, `--sweep-u` stays 0.
 
 The element has `data-sweep`, which says what it is doing: `wave`, `lens` or `still`.
 
